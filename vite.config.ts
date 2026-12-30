@@ -6,7 +6,7 @@ import { keepOffline } from "./scripts/keep-offline.ts";
 export default defineConfig({
 	plugins: [react(), tailwindcss(), keepOffline()],
 	// Files stay files: the page may not load fonts from data: addresses.
-	build: { assetsInlineLimit: 0 },
+	build: { assetsInlineLimit: 0, chunkSizeWarningLimit: 900 },
 	server: {
 		proxy: {
 			// The server only answers requests that came through Tailscale.
