@@ -1,0 +1,28 @@
+services:
+  app:
+    # scripts/deploy.sh pulls the CI-built ghcr.io/<owner>/candor:sha-<commit> image and tags it
+    # candor:latest. Nothing is built on the server.
+    image: candor:latest
+    pull_policy: never
+    container_name: candor
+    restart: unless-stopped
+    # This computer only. `tailscale serve` puts it on your own network with HTTPS (see README).
+    ports:
+      - "127.0.0.1:3340:3340"
+    env_file: .env
+    volumes:
+      # The database, its backups, photos and sound. Owned by user 1000, the user inside the image.
+      - ./data:/data
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 300m
+    memswap_limit: 300m
+    cpus: "1.0"
+    pids_limit: 64
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
