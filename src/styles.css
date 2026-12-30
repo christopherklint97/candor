@@ -1,0 +1,412 @@
+@import "tailwindcss";
+
+:root {
+	color-scheme: light dark;
+	--page: #f8f3ea;
+	--card: #fffdf9;
+	--raised: #ffffff;
+	--line: #e6dccb;
+	--fill: #efe7d9;
+	--ink: #2a231b;
+	--quiet: #6c6053;
+	--accent: #9a4426;
+	--accent-ink: #ffffff;
+	--accent-soft: #f7e5da;
+	--problem: #a5201f;
+	--star: #a86a12;
+	--shade: rgb(60 40 20 / 0.08);
+	--veil: rgb(40 30 20 / 0.35);
+	/* From very unpleasant to very pleasant. */
+	--mood-1: #4b4f8f;
+	--mood-2: #7079b4;
+	--mood-3: #a0a7cf;
+	--mood-4: #b3a999;
+	--mood-5: #e0ae72;
+	--mood-6: #d68740;
+	--mood-7: #bf5a28;
+	--clay: #b35a38;
+	--honey: #b98a1f;
+	--moss: #66803a;
+	--sea: #2f7f86;
+	--dusk: #6a66a8;
+	--rose: #b0527a;
+	/* The part of the screen that the keyboard leaves free. Kept up to date in viewport.ts. */
+	--free-top: 0px;
+	--free-height: 100dvh;
+	--keyboard: 0px;
+	--safe-top: env(safe-area-inset-top, 0px);
+	--safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+@media (prefers-color-scheme: dark) {
+	:root {
+		--page: #15120f;
+		--card: #221e19;
+		--raised: #2d2822;
+		--line: #3a332a;
+		--fill: #2f2922;
+		--ink: #f5eddf;
+		--quiet: #b8ab9a;
+		--accent: #f2a380;
+		--accent-ink: #34140a;
+		--accent-soft: #412a20;
+		--problem: #ff9e95;
+		--star: #f0bd5e;
+		--shade: rgb(0 0 0 / 0.35);
+		--veil: rgb(0 0 0 / 0.55);
+		--mood-1: #7f86d6;
+		--mood-2: #8f97cc;
+		--mood-3: #a9afd2;
+		--mood-4: #8d8475;
+		--mood-5: #dcb27e;
+		--mood-6: #e5984f;
+		--mood-7: #ef7f4a;
+		--clay: #e08a66;
+		--honey: #e0b64c;
+		--moss: #a3bd6e;
+		--sea: #6fbcc2;
+		--dusk: #a5a1e0;
+		--rose: #e08db0;
+	}
+}
+
+@theme inline {
+	--color-page: var(--page);
+	--color-card: var(--card);
+	--color-raised: var(--raised);
+	--color-line: var(--line);
+	--color-fill: var(--fill);
+	--color-ink: var(--ink);
+	--color-quiet: var(--quiet);
+	--color-accent: var(--accent);
+	--color-accent-ink: var(--accent-ink);
+	--color-accent-soft: var(--accent-soft);
+	--color-problem: var(--problem);
+	--color-star: var(--star);
+	--font-sans: -apple-system, BlinkMacSystemFont, system-ui, "Segoe UI", Roboto, sans-serif;
+	--font-rounded: ui-rounded, -apple-system, system-ui, sans-serif;
+	--shadow-card: 0 1px 2px var(--shade), 0 6px 20px -8px var(--shade);
+	--shadow-float: 0 2px 6px var(--shade), 0 10px 30px -6px var(--shade);
+	--animate-pulse-soft: pulse-soft 1.6s ease-in-out infinite;
+}
+
+@layer base {
+	html {
+		font-size: 17px;
+		background: var(--page);
+		color: var(--ink);
+		-webkit-text-size-adjust: 100%;
+		-webkit-tap-highlight-color: transparent;
+		overscroll-behavior: none;
+	}
+	body {
+		/* Each screen scrolls by itself, so nothing behind the keyboard can move. */
+		position: fixed;
+		inset: 0;
+		overflow: hidden;
+		line-height: 1.4;
+	}
+	button,
+	a,
+	[role="button"] {
+		cursor: pointer;
+		touch-action: manipulation;
+	}
+	button,
+	nav {
+		-webkit-user-select: none;
+		user-select: none;
+		-webkit-touch-callout: none;
+	}
+	:focus-visible {
+		outline: 3px solid var(--accent);
+		outline-offset: 2px;
+	}
+	dialog {
+		color: inherit;
+	}
+	/* These get the focus from the app, for a screen reader. The writer doesn't need to see it. */
+	h1:focus,
+	dialog:focus,
+	[data-quiet-focus]:focus {
+		outline: none;
+	}
+	::selection {
+		background: color-mix(in srgb, var(--accent) 28%, transparent);
+	}
+	summary::-webkit-details-marker {
+		display: none;
+	}
+}
+
+@utility glass {
+	/* Also readable where the blur is turned off. */
+	background: color-mix(in srgb, var(--raised) 88%, transparent);
+	-webkit-backdrop-filter: blur(20px) saturate(1.6);
+	backdrop-filter: blur(20px) saturate(1.6);
+	border: 0.5px solid color-mix(in srgb, var(--ink) 12%, transparent);
+	box-shadow: var(--shadow-float);
+}
+@utility pt-safe {
+	padding-top: max(0.5rem, var(--safe-top));
+}
+
+/* While the lock is on, the phone takes its picture for the app switcher of this. */
+html[data-covered] #root {
+	visibility: hidden;
+}
+html[data-covered] #root dialog {
+	display: none;
+}
+html[data-covered] body::before {
+	content: "";
+	position: fixed;
+	inset: 0;
+	background: var(--page);
+}
+html[data-covered] body::after {
+	content: "";
+	position: fixed;
+	inset: 0;
+	width: 84px;
+	height: 84px;
+	margin: auto;
+	border-radius: 20px;
+	background: url("/icon.svg") center / cover;
+}
+
+/* Screens */
+.screen {
+	position: fixed;
+	inset: 0;
+	overflow: hidden auto;
+	overscroll-behavior-y: contain;
+	background: var(--page);
+	-webkit-overflow-scrolling: touch;
+	scrollbar-width: none;
+}
+.screen[data-under] {
+	visibility: hidden;
+	transition: visibility 0s 0.4s;
+}
+.screen[data-aside] {
+	visibility: hidden;
+}
+.screen[data-over] {
+	animation: slide-in 0.38s cubic-bezier(0.32, 0.72, 0, 1);
+	box-shadow: -8px 0 40px var(--shade);
+}
+.screen[data-over="cover"] {
+	animation-name: rise-in;
+	box-shadow: none;
+}
+.screen[data-leaving] {
+	animation: slide-out 0.32s cubic-bezier(0.32, 0.72, 0, 1) forwards;
+}
+.screen[data-leaving][data-over="cover"] {
+	animation-name: rise-out;
+}
+@keyframes slide-in {
+	from {
+		transform: translateX(100%);
+	}
+}
+@keyframes slide-out {
+	to {
+		transform: translateX(100%);
+	}
+}
+@keyframes rise-in {
+	from {
+		transform: translateY(100%);
+	}
+}
+@keyframes rise-out {
+	to {
+		transform: translateY(100%);
+	}
+}
+@keyframes pulse-soft {
+	50% {
+		opacity: 0.45;
+	}
+}
+
+/* Sheets come up from the bottom, menus grow from their button. */
+.sheet,
+.menu,
+.viewer {
+	--time: 0.3s;
+	transition:
+		transform var(--time) cubic-bezier(0.32, 0.72, 0, 1),
+		opacity var(--time),
+		overlay var(--time) allow-discrete,
+		display var(--time) allow-discrete;
+}
+.sheet::backdrop,
+.menu::backdrop {
+	background: transparent;
+	transition:
+		background 0.3s,
+		overlay 0.3s allow-discrete,
+		display 0.3s allow-discrete;
+}
+.sheet[open]::backdrop {
+	background: var(--veil);
+}
+.sheet {
+	transform: translateY(100%);
+}
+.sheet[open] {
+	transform: none;
+}
+.menu {
+	--time: 0.16s;
+	background: color-mix(in srgb, var(--raised) 95%, transparent);
+	opacity: 0;
+	transform: scale(0.85);
+}
+.menu[open] {
+	opacity: 1;
+	transform: none;
+}
+.viewer {
+	opacity: 0;
+}
+.viewer[open] {
+	opacity: 1;
+}
+.viewer::backdrop {
+	background: black;
+}
+@starting-style {
+	.sheet[open] {
+		transform: translateY(100%);
+	}
+	.sheet[open]::backdrop {
+		background: transparent;
+	}
+	.menu[open] {
+		opacity: 0;
+		transform: scale(0.85);
+	}
+	.viewer[open] {
+		opacity: 0;
+	}
+}
+
+/* The text of an entry looks the same while it is written and when it is read. */
+.words {
+	font-size: 1.0625rem;
+	line-height: 1.5;
+	overflow-wrap: break-word;
+}
+.words > * + * {
+	margin-top: 0.45em;
+}
+.words :is(h1, h2, h3) {
+	font-size: 1.2em;
+	font-weight: 700;
+	line-height: 1.3;
+	margin-top: 0.9em;
+}
+.words > :first-child {
+	margin-top: 0;
+}
+.words :is(ul, ol) {
+	padding-left: 1.6em;
+}
+.words ul {
+	list-style: disc;
+}
+.words ol {
+	list-style: decimal;
+}
+.words li::marker {
+	color: var(--accent);
+}
+.words li + li {
+	margin-top: 0.2em;
+}
+.words blockquote {
+	border-left: 3px solid var(--accent);
+	padding-left: 0.9em;
+	color: var(--quiet);
+}
+.words p:empty::before {
+	content: "\200b";
+}
+
+/* What ProseMirror needs. It would add this itself, but the page allows no styles from scripts. */
+.ProseMirror {
+	position: relative;
+	outline: none;
+	white-space: break-spaces;
+	font-variant-ligatures: none;
+	font-feature-settings: "liga" 0;
+	-webkit-user-select: text;
+	user-select: text;
+	caret-color: var(--accent);
+}
+.ProseMirror p.is-editor-empty:first-child::before {
+	content: attr(data-placeholder);
+	float: left;
+	height: 0;
+	color: var(--quiet);
+	pointer-events: none;
+}
+.ProseMirror-hideselection *::selection {
+	background: transparent;
+}
+.ProseMirror-gapcursor {
+	display: none;
+}
+
+/* How pleasant it was, on one line. */
+.mood-range {
+	appearance: none;
+	height: 44px;
+	background: transparent;
+	touch-action: none;
+}
+.mood-range::-webkit-slider-runnable-track {
+	height: 12px;
+	border-radius: 6px;
+	background: linear-gradient(
+		to right,
+		var(--mood-1),
+		var(--mood-2),
+		var(--mood-3),
+		var(--mood-4),
+		var(--mood-5),
+		var(--mood-6),
+		var(--mood-7)
+	);
+}
+.mood-range::-moz-range-track {
+	height: 12px;
+	border-radius: 6px;
+	background: linear-gradient(to right, var(--mood-1), var(--mood-4), var(--mood-7));
+}
+.mood-range::-webkit-slider-thumb {
+	appearance: none;
+	width: 32px;
+	height: 32px;
+	margin-top: -10px;
+	border-radius: 50%;
+	background: white;
+	box-shadow:
+		0 0 0 0.5px rgb(0 0 0 / 0.1),
+		0 2px 8px rgb(0 0 0 / 0.3);
+}
+
+/* biome-ignore-start lint/complexity/noImportantStyles: over everything, whatever it is */
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after,
+	::backdrop {
+		animation-duration: 1ms !important;
+		transition-duration: 1ms !important;
+	}
+}
+/* biome-ignore-end lint/complexity/noImportantStyles: over everything, whatever it is */

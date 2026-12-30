@@ -31,7 +31,8 @@ One Candor is for one person. It runs on a small computer at home and is opened 
   readable: ids, dates, revisions, amounts. So a backup is safe to keep somewhere else.
 - The screen lock asks for Face ID with a passkey on the device, checked in the page. It keeps out
   somebody who borrows the phone. It is not a login, and the app doesn't claim it is.
-- Only the text of entries goes to the coach, and only when the coach is on. Photos, sound, video
+- Only the text of entries, with their day and mood, and the goals go to the coach, and only when it
+  is on. Photos, sound, video
   and places never do. Requests go through OpenRouter with `provider: { zdr: true,
   data_collection: "deny" }`, so only to hosts that keep nothing.
 - Never log text from entries, also not in errors.
@@ -45,27 +46,38 @@ One Candor is for one person. It runs on a small computer at home and is opened 
 
 ### Sync
 
-`POST /api/sync { since, entries: [{ base, entry }], journals: [{ base, journal }] }` answers
-`{ rev, entries: [{ rev, entry }], journals: [...], more, reset }`: everything changed after
-`since`. `rev` is one counter for the whole database. `base` is the revision the change was made
-from. When the server has a newer one with other content, the sent version is saved as a new entry
-beside it ("both kept"). The same change sent twice changes nothing. `reset` tells a phone that is
-ahead of the server (an old backup was put back) to send everything again.
+`POST /api/sync { since, entries: [{ base, entry }], gone: [{ base, id }], journals }` answers
+`{ heard, entries: [{ rev, entry }], gone, journals, saved, kept, refused, more, reset }`:
+everything changed after `since`, and what became of each thing that was sent.
+
+- `rev` is one counter for the whole database, and each revision has a random mark. A phone
+  remembers both, `{ rev, mark }`, as `heard` and sends them back as `since`. After an old backup was
+  put back the same number has another mark, so the server always notices, and `reset` tells the
+  phone to send everything again.
+- `base` is the revision the change was made from. When the server has a newer one with other
+  content, the sent version is saved as a new entry beside it ("both kept", in `kept`). The same
+  change sent twice changes nothing.
+- `gone` is for entries removed for good. Of two changes to a journal's name or colour, the last
+  one wins.
+- An entry is at most 2 million letters and a request 8 MB. `refused` names what the server can't
+  take, so that one bad entry never holds up the rest.
 
 Search and the calendar work on the phone's own copy.
 
 ### Media
 
-`PUT /api/media/:id` with the file as the body, before the entry that uses it. Photos are made
-smaller on the phone (2048 px, JPEG, no location data left) with a small one beside it
-(`/api/media/:id/small`). Range requests work for sound and video. Files no entry uses are removed
-after 30 days.
+`PUT /api/media/:id` with the file as the body. Photos and sound go before the entry that uses
+them. Video goes after it, so that words never wait for a slow upload. Photos are made smaller on
+the phone (2048 px, JPEG, no location data left) with a small one beside it
+(`/api/media/:id/small`). Video stays as it is, at most 100 MB. Range requests work for sound and
+video: a file is sealed in parts of 1 MiB, each tied to its place, so a part can be read without the
+rest and none can be moved or left out. Files no entry uses are removed after 30 days.
 
 ## The journal
 
 - **Journal** (first page): the title, the entries newest first under month headings, as cards with
-  photos on top in Apple's mosaic, then title, text (cut after a few lines), day and place. A round
-  ＋ at the bottom. At the top: search and "…" (choose a journal, calendar, starred, recently
+  photos on top in Apple's mosaic, then title, text (cut after a few lines), day and place. The
+  three tabs float at the bottom with a round ＋ beside them, the same on every tab. At the top: search and "…" (choose a journal, calendar, starred, recently
   deleted). With several journals the title is the name of the chosen one.
 - **Writing**: full screen. Title and text with nothing else in the way. A bar above the keyboard:
   format (bold, italic, underline, strikethrough, heading, list, numbered list, quote), photo or
@@ -77,20 +89,21 @@ after 30 days.
 - **Mood**: seven steps from very unpleasant to very pleasant, never asked for.
 - **Insights**: writing streak in weeks and days, days written this year, mood over time, the
   coach's reviews and patterns, my goals.
-- **Settings**: coach, lock, journals, export (one file with everything readable), recently deleted.
+- **Settings**: coach, lock, journals, export (one zip with everything readable, made
+  by the server), recently deleted.
 
 ## The coach
 
 What it is built on, and how strong the evidence is:
 
-| Used for | Method | Evidence |
-| --- | --- | --- |
-| Telling what happened from the story about it | Cognitive behavioural therapy | The most studied talking therapy |
-| Doing before feeling like it, when avoiding | Behavioural activation | As good as CBT for depression in the short term (Cochrane 2020, moderate certainty) |
-| Room for feelings that can't be argued away, acting on values | Acceptance and commitment therapy | About equal to CBT; few direct comparisons, most small |
-| Changing a habit | Motivational interviewing | Ask, don't argue: confrontation goes with more resistance |
-| Goals and weekly reviews | Following up on progress | Raises the odds of reaching a goal (138 trials, d = 0.40) |
-| Writing itself | Expressive writing | A small effect (g = 0.12), and it comes later |
+| Used for                                                      | Method                            | Evidence                                                                            |
+| ------------------------------------------------------------- | --------------------------------- | ----------------------------------------------------------------------------------- |
+| Telling what happened from the story about it                 | Cognitive behavioural therapy     | The most studied talking therapy                                                    |
+| Doing before feeling like it, when avoiding                   | Behavioural activation            | As good as CBT for depression in the short term (Cochrane 2020, moderate certainty) |
+| Room for feelings that can't be argued away, acting on values | Acceptance and commitment therapy | About equal to CBT; few direct comparisons, most small                              |
+| Changing a habit                                              | Motivational interviewing         | Ask, don't argue: confrontation goes with more resistance                           |
+| Goals and weekly reviews                                      | Following up on progress          | Raises the odds of reaching a goal (138 trials, d = 0.40)                           |
+| Writing itself                                                | Expressive writing                | A small effect (g = 0.12), and it comes later                                       |
 
 These are studies of people and programmes, not of this app.
 

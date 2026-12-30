@@ -1,0 +1,35 @@
+{
+	"name": "candor",
+	"version": "0.0.0",
+	"private": true,
+	"license": "AGPL-3.0-only",
+	"type": "module",
+	"packageManager": "bun@1.4.0",
+	"scripts": {
+		"dev": "vite",
+		"build": "vite build",
+		"server": "bun --watch server/index.ts",
+		"lint": "biome check --error-on-warnings .",
+		"typecheck": "tsc --noEmit",
+		"test": "bun test src server shared"
+	},
+	"dependencies": {
+		"@tiptap/extension-placeholder": "3.35.3",
+		"@tiptap/react": "3.35.3",
+		"@tiptap/starter-kit": "3.35.3",
+		"idb": "8.0.4",
+		"react": "19.3.1",
+		"react-dom": "19.3.1"
+	},
+	"devDependencies": {
+		"@biomejs/biome": "2.6.12",
+		"@tailwindcss/vite": "4.3.5",
+		"@types/react": "19.3.4",
+		"@types/react-dom": "19.3.0",
+		"@vitejs/plugin-react": "6.4.0",
+		"bun-types": "1.5.0",
+		"tailwindcss": "4.3.5",
+		"typescript": "7.1.2",
+		"vite": "8.4.6"
+	}
+}
