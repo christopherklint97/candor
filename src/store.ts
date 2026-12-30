@@ -138,6 +138,8 @@ export function createStore({
 		for (const id of change.sentJournals ?? []) unsentJournals.delete(id);
 		for (const id of change.unsentJournals ?? []) unsentJournals.add(id);
 		if (change.heard !== undefined) heard = change.heard;
+		// The server starts over: the revisions of open entries mean nothing to it now either.
+		if (change.heard === null) for (const one of editing) one.rev = 0;
 	}
 
 	async function load() {

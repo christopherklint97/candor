@@ -235,6 +235,27 @@ test("after an old backup a phone that was behind takes nothing away", async () 
 	expect(titles(b.store)).toEqual(["First", "Third"]);
 });
 
+test("another window heard first that an old backup was put back", async () => {
+	const [a, b] = [phone(), phone()];
+	write(a.store, titled("a", "First")).close();
+	await a.store.sync();
+	for (const title of ["Second", "Third"]) {
+		a.store.change("a", { title });
+		await a.store.sync();
+	}
+	const here = a.store.edit("a");
+	server.close();
+	server = openDatabase(":memory:", seal);
+	write(b.store, titled("a", "Newer")).close();
+	await b.store.sync();
+	const { entries, heard } = server.sync({ since: null, entries: [], gone: [], journals: [] });
+	a.store.hear({ heard: null });
+	a.store.hear({ heard, entries, sent: ["a"] });
+	here.put(titled("a", "Here"));
+	await a.store.sync();
+	expect(titles(a.store)).toEqual(["Here", "Newer"]);
+});
+
 test("a photo that can't be sent holds up its own entry and no other", async () => {
 	let works = false;
 	const tried: string[] = [];
