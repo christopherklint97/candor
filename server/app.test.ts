@@ -101,7 +101,7 @@ test("nonsense is refused, without saying the words back", async () => {
 		expect((await post(body)).status).toBe(400);
 	expect(await (await post('{"secret words')).text()).not.toContain("secret");
 	expect((await post("{}", "text/plain")).status).toBe(415);
-	expect((await post(" ".repeat(6_000_001))).status).toBe(413);
+	expect((await post(" ".repeat(8_000_001))).status).toBe(413);
 });
 
 test("a big file comes back the same, whole and in parts, and isn't readable on the disk", async () => {

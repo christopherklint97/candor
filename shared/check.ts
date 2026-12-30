@@ -1,5 +1,5 @@
 import type { Doc, Entry, Journal, Media, Mood } from "./entry.ts";
-import { MAX_ENTRY_BYTES } from "./sync.ts";
+import { MAX_ENTRY_LETTERS } from "./sync.ts";
 
 const ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const MAX_DEPTH = 40;
@@ -135,7 +135,7 @@ export function readEntry(value: unknown): Entry | null {
 		media,
 		deleted,
 	};
-	return JSON.stringify(entry).length > MAX_ENTRY_BYTES ? null : entry;
+	return JSON.stringify(entry).length > MAX_ENTRY_LETTERS ? null : entry;
 }
 
 export function readJournal(value: unknown): Journal | null {

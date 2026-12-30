@@ -2,9 +2,10 @@ import type { Entry, Journal } from "./entry.ts";
 
 /** The most records in one request or answer. The rest goes in the next one. */
 export const MAX_RECORDS = 200;
-/** The most bytes in one request. A bigger entry than half of this is refused. */
-export const MAX_SYNC_BYTES = 6_000_000;
-export const MAX_ENTRY_BYTES = 2_000_000;
+/** The most letters in one entry, as JSON. */
+export const MAX_ENTRY_LETTERS = 2_000_000;
+/** The most bytes in one request: room for the biggest entry, with three bytes for each letter. */
+export const MAX_SYNC_BYTES = 8_000_000;
 export const MAX_VIDEO_BYTES = 100_000_000;
 /** Recently Deleted keeps an entry this long. Files that no entry uses stay as long. */
 export const KEEP_DELETED = 30 * 86_400_000;
