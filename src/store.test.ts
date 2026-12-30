@@ -17,7 +17,7 @@ beforeEach(() => {
 afterEach(() => server.close());
 
 /** A phone with its own storage, on a network that can be cut before or after the server hears. */
-function phone(saved: Saved = nothing()) {
+function phone(saved: Saved = nothing(), sendFiles?: (entries: Entry[]) => Promise<void>) {
 	const network = { up: true, loseAnswer: false, sent: 0 };
 	const storage = { works: true };
 	const disk: Disk = {
@@ -38,7 +38,7 @@ function phone(saved: Saved = nothing()) {
 		if (network.loseAnswer) throw new Error("lost");
 		return structuredClone(answer);
 	}
-	return { store: createStore({ disk, send }), network, storage, saved, during };
+	return { store: createStore({ disk, send, sendFiles }), network, storage, saved, during };
 }
 const nothing = (): Saved => ({
 	entries: [],
@@ -206,10 +206,76 @@ test("an old backup was put back on the server: the phone fills it up again", as
 			.entries()
 			.map((entry) => entry.title)
 			.sort(),
-	).toEqual(["One", "Two"]);
+	).toEqual(["Older", "One", "Two"]);
 	expect(server.journals().map((journal) => journal.name)).toContain("Work");
 	expect(a.store.get().unsent.size).toBe(0);
-	expect(titles(a.store)).toEqual(["One", "Two"]);
+	expect(titles(a.store)).toEqual(["Older", "One", "Two"]);
+});
+
+test("after an old backup a phone that was behind takes nothing away", async () => {
+	const [a, b] = [phone(), phone()];
+	write(a.store, titled("a", "First"));
+	await a.store.sync();
+	await b.store.sync();
+	for (const title of ["Second", "Third"]) {
+		a.store.change("a", { title });
+		await a.store.sync();
+	}
+	b.store.remove("a"); // Not sent yet either.
+	server.close();
+	server = openDatabase(":memory:", seal);
+	server.sync({
+		since: null,
+		entries: [{ base: 0, entry: titled("a", "First") }],
+		gone: [],
+		journals: [],
+	});
+	for (const { store } of [a, b, a]) await store.sync();
+	expect(titles(a.store)).toEqual(["First", "Third"]);
+	expect(titles(b.store)).toEqual(["First", "Third"]);
+});
+
+test("a photo that can't be sent holds up its own entry and no other", async () => {
+	let works = false;
+	const tried: string[] = [];
+	const a = phone(nothing(), async ([entry]) => {
+		tried.push(entry?.id ?? "");
+		if (entry?.id === "photo" && !works) throw new Refusal(500);
+	});
+	write(a.store, titled("photo", "With a photo"));
+	write(a.store, titled("words", "Words"));
+	await a.store.sync();
+	expect(server.entries().map(({ id }) => id)).toEqual(["words"]);
+	expect([...a.store.get().unsent]).toEqual(["photo"]);
+	expect(tried.filter((id) => id === "photo")).toHaveLength(1);
+	works = true;
+	await a.store.sync();
+	expect(server.entries()).toHaveLength(2);
+	expect(a.store.get().unsent.size).toBe(0);
+});
+
+test("two windows write in the same entry before it is sent: both are kept", async () => {
+	const [a, b] = [phone(), phone()];
+	const first = titled("a", "First");
+	write(a.store, first).close();
+	b.store.hear({
+		entries: [{ rev: 0, entry: first }],
+		unsent: [{ id: "a", base: 0, doubt: null }],
+	});
+	const here = a.store.edit("a");
+	const there = b.store.edit("a");
+	there.put({ ...first, title: "There" });
+	a.store.hear({
+		entries: [{ rev: 0, entry: { ...first, title: "There" } }],
+		unsent: [{ id: "a", base: 0, doubt: null }],
+	});
+	here.put({ ...first, title: "Here" });
+	here.put({ ...first, title: "Here, and more" });
+	expect(titles(a.store)).toEqual(["Here, and more", "There"]);
+	expect(a.store.get().bothKept).toBe(1);
+	await a.store.sync();
+	here.put({ ...first, title: "Here, and even more" }); // Its own words are no surprise to it.
+	expect(titles(a.store)).toEqual(["Here, and even more", "There"]);
 });
 
 test("a deleted entry can be brought back, or removed for good everywhere", async () => {

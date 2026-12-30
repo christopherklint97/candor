@@ -88,8 +88,15 @@ export function createFiles({ disk, put, get }: { disk: FileDisk; put: Put; get:
 		/** Everything else that an entry uses. */
 		async sendRest(entries: Entry[]) {
 			await load();
-			for (const name of entries.flatMap((entry) => entry.media).flatMap(namesOf))
-				if (unsent.has(name)) await send(name);
+			let failed: unknown = null;
+			for (const name of entries.flatMap((entry) => entry.media).flatMap(namesOf)) {
+				if (!unsent.has(name)) continue;
+				// One that fails doesn't hold up the others.
+				await send(name).catch((error) => {
+					failed = error;
+				});
+			}
+			if (failed) throw failed;
 		},
 		/** Gets the little pictures that aren't on this phone. */
 		async getSmall(entries: Entry[]) {

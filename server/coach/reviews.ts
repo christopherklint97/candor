@@ -11,7 +11,7 @@ import {
 	showTalk,
 	words,
 } from "./context.ts";
-import type { Ask } from "./openrouter.ts";
+import { type Ask, AskError } from "./openrouter.ts";
 import { ALL, WEEK } from "./prompt.ts";
 import { checkProof } from "./proof.ts";
 
@@ -158,6 +158,10 @@ async function askForJson(
 			turns: [{ role: "user", text }],
 			maxTokens,
 			effort: "medium",
+		}).catch((error) => {
+			// The first try was paid for too.
+			if (error instanceof AskError) throw new AskError(error.message, cost + error.cost);
+			throw error;
 		});
 		cost += answer.cost;
 		try {

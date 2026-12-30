@@ -167,7 +167,8 @@ ${showEntry(entry)}`;
 						at: now(),
 						help,
 					};
-					store.addMessage(message);
+					// It may have been removed for good in the meantime.
+					if (byId().has(entry.id)) store.addMessage(message);
 					send({ type: "done", message });
 				} catch (error) {
 					store.spend(now(), costOf(error));

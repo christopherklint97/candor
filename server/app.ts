@@ -25,6 +25,9 @@ const SECURITY = {
 	"x-content-type-options": "nosniff",
 };
 
+/** `tailscale serve` passes the name it was asked for: always one of Tailscale's. */
+const OWN_NAMES = /^(localhost|127\.0\.0\.1|\[::1\]|[\w.-]+\.ts\.net)$/i;
+
 const reply = (body: unknown, status = 200) =>
 	Response.json(body, { status, headers: { ...SECURITY, "cache-control": "no-store" } });
 const refuse = (status: number, error: string) => reply({ error }, status);
@@ -119,9 +122,11 @@ export function createApp({ owner, store, media, coach, files }: Parts) {
 	}
 
 	return async function handle(request: Request): Promise<Response> {
-		const { pathname: path } = new URL(request.url);
+		const { pathname: path, hostname } = new URL(request.url);
 		const { method, headers } = request;
 		if (path === "/api/health") return reply({ ok: true });
+		// A website that lets its own name point here could else write the header below itself.
+		if (!OWN_NAMES.test(hostname)) return refuse(403, "closed");
 
 		// Tailscale puts this on every request from a person on its network and removes one that was
 		// sent along. A wrong setup shows a closed door instead of the journal.

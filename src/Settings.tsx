@@ -123,7 +123,7 @@ function Saved() {
 		<p role="status" className="mb-4 px-4 text-center text-[0.9rem] text-balance text-quiet">
 			{text}
 			{refused.size > 0 &&
-				` ${refused.size === 1 ? "One entry is" : `${refused.size} entries are`} too big for it.`}
+				` It can’t take ${refused.size === 1 ? "one entry" : `${refused.size} entries`}. Open ${refused.size === 1 ? "it" : "them"} to see why.`}
 		</p>
 	);
 }

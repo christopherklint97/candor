@@ -127,6 +127,23 @@ test("the line breaks while the server goes on: wait for it", async () => {
 	expect(client.get().live.e).toBeUndefined();
 });
 
+test("a reply without a network is kept, also when the coach spoke last", async () => {
+	const state = { ...STATE, messages: [message("coach", "How many pages?")] };
+	let up = true;
+	const client = createCoachClient(async (_, init) => {
+		if (!up || init?.method === "POST") throw new Error("offline");
+		return Response.json(state);
+	});
+	await client.load();
+	up = false;
+	await client.answer("e", "Four");
+	expect(client.get().live.e).toMatchObject({ failed: "away", said: "Four" });
+	// Back again, but the reply still doesn't get there.
+	up = true;
+	await client.answer("e");
+	expect(client.get().live.e).toMatchObject({ failed: "away", said: "Four" });
+});
+
 test("the day is the writer's", () => {
 	expect(localDay(new Date(2027, 0, 4, 0, 5))).toBe("2027-01-04");
 });

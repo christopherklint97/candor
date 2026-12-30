@@ -65,9 +65,9 @@ export function readDoc(value: unknown): Doc | null {
 			doc.attrs = { level: attrs.level };
 		}
 		if (type === "orderedList") {
-			const start = attrs.start ?? 1;
-			if (!isNumber(start, 1e6) || !Number.isInteger(start)) return null;
-			doc.attrs = { start };
+			// Whatever was pasted: a strange number is no reason to refuse the words.
+			const start = Math.trunc(Number(attrs.start ?? 1)) || 0;
+			doc.attrs = { start: Math.min(Math.max(start, 0), Number.MAX_SAFE_INTEGER) };
 		}
 		if (node.content !== undefined) {
 			if (!Array.isArray(node.content)) return null;

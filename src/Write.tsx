@@ -87,6 +87,14 @@ export function Write({ id, day }: { id: string; day?: string }) {
 				"aria-label": "Text",
 				autocapitalize: "sentences",
 			},
+			// A year, a date or a phone number with a full stop after it doesn't begin a list.
+			handleTextInput({ state, dispatch }, from, to, text) {
+				const { $from } = state.selection;
+				const before = $from.parent.textBetween(0, $from.parentOffset, null, "\ufffc");
+				if (!/^\s$/.test(text) || !/^(\d{4,}|0\d+)\.$/.test(before)) return false;
+				dispatch(state.tr.insertText(text, from, to));
+				return true;
+			},
 			handlePaste(_, event) {
 				const pasted = [...(event.clipboardData?.files ?? [])];
 				if (!pasted.length) return false;
@@ -102,7 +110,9 @@ export function Write({ id, day }: { id: string; day?: string }) {
 		timer.current = undefined;
 		const open = editing.current;
 		if (!open || !editor) return;
-		const entry = { ...latest.current, id: open.id, doc: readDoc(editor.getJSON()) ?? EMPTY };
+		const doc = editor.getJSON() as Doc;
+		// What can't be read is kept as it is. The store never loses it, and the server says no.
+		const entry = { ...latest.current, id: open.id, doc: readDoc(doc) ?? doc };
 		// Nothing is made of an entry that was opened and closed again.
 		if (isEmpty(entry) && !store.entry(open.id)) return;
 		open.put(entry);

@@ -145,7 +145,8 @@ function Read({ entry }: { entry: Entry }) {
 				</article>
 				{refused.has(id) && (
 					<p role="alert" className="mt-6 rounded-[18px] bg-accent-soft px-4 py-3 text-[0.95rem]">
-						This entry is too big for the server, so it is only on this phone. Split it in two.
+						The server can’t take this entry, so it is only on this phone. It is too big, or has too
+						many quotes and lists inside each other. Split it in two.
 					</p>
 				)}
 				{deleted === null ? (

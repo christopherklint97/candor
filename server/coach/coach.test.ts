@@ -3,7 +3,7 @@ import type { CoachState, Piece } from "../../shared/coach.ts";
 import type { Entry } from "../../shared/entry.ts";
 import { entry, fakeJournal, GOALS, JOURNAL } from "../fixtures/journal.ts";
 import { createCoach, readMark } from "./index.ts";
-import { type Ask, AskError, type Question } from "./openrouter.ts";
+import { type Ask, AskError, openRouter, type Question } from "./openrouter.ts";
 import { HELP, REPLY } from "./prompt.ts";
 import { checkProof } from "./proof.ts";
 import { due, monday } from "./reviews.ts";
@@ -233,6 +233,19 @@ describe("answers", () => {
 		expect((await state()).messages.map(({ text }) => text)).toEqual(["Still here."]);
 	});
 
+	test("an entry that is removed while it is answered leaves nothing behind", async () => {
+		const entries = [LAST];
+		const { journal, on, say } = setup(entries, [
+			() => {
+				entries.length = 0;
+				return "Too late.";
+			},
+		]);
+		await on();
+		await say(LAST.id);
+		expect(journal.db.query("select id from coach_messages").all()).toEqual([]);
+	});
+
 	test("the month's limit stops everything, and a new month starts from nothing", async () => {
 		const { asked, clock, on, say, state } = setup(JOURNAL, ["One.", "Two."], 1, 1);
 		await on();
@@ -257,6 +270,37 @@ describe("answers", () => {
 		const plain = new Request(`http://x${path}`, { method: "POST", body: "{}" });
 		expect((await handle(plain, path))?.status).toBe(415);
 		expect(await handle(new Request("http://x/api/entries"), "/api/entries")).toBeNull();
+	});
+});
+
+test("a review's first try counts, also when the second one fails", async () => {
+	const { asked, on, settled, state } = setup(JOURNAL, ["not JSON", new AskError("x", 0.5)]);
+	await on();
+	await state("2026-12-02");
+	expect((await settled()).spent).toBeCloseTo(0.51);
+	expect(asked).toHaveLength(2);
+});
+
+describe("what it costs", () => {
+	const question: Question = { system: "S", turns: [], maxTokens: 6000, effort: "low" };
+	const line = (part: unknown) => `data: ${JSON.stringify(part)}\n\n`;
+	const words = line({ choices: [{ delta: { content: "Hi" }, finish_reason: "stop" }] });
+	async function costOf(body: string, status = 200) {
+		const real = globalThis.fetch;
+		globalThis.fetch = (async () => new Response(body, { status })) as unknown as typeof fetch;
+		try {
+			return (await openRouter("k")(question)).cost;
+		} catch (error) {
+			return (error as AskError).cost;
+		} finally {
+			globalThis.fetch = real;
+		}
+	}
+	test("the price that was given, or a high guess when the line broke before it came", async () => {
+		expect(await costOf(words + line({ usage: { cost: 0.004 } }))).toBe(0.004);
+		expect(await costOf(words)).toBeCloseTo(0.06);
+		expect(await costOf(line({ choices: [{ delta: { content: "H" } }] }))).toBeCloseTo(0.06);
+		expect(await costOf("no", 502)).toBe(0);
 	});
 });
 

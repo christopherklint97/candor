@@ -83,7 +83,8 @@ export function createStore({
 	const unsent = new Map<string, Unsent>();
 	const unsentJournals = new Set<string>();
 	const refused = new Set<string>();
-	const editing = new Set<{ id: string; rev: number }>();
+	/** `seen` is the entry as the open screen knows it. */
+	const editing = new Set<{ id: string; rev: number; seen: Entry | null }>();
 	/** What is not on the phone yet, oldest first. A failed change stays here until it works. */
 	const waiting: Change[] = [];
 	let heard: Heard | null = null;
@@ -187,11 +188,11 @@ export function createStore({
 	}
 
 	/** As many of the unsent as fit in one request. */
-	function nextBatch(): Unsent[] {
+	function nextBatch(held: ReadonlySet<string>): Unsent[] {
 		const batch: Unsent[] = [];
 		let bytes = 0;
 		for (const one of unsent.values()) {
-			if (refused.has(one.id)) continue;
+			if (refused.has(one.id) || held.has(one.id)) continue;
 			const { length } = one.gone ? "" : JSON.stringify(entries.get(one.id)?.entry ?? "");
 			if (length > MAX_ENTRY_LETTERS) {
 				refused.add(one.id);
@@ -208,7 +209,12 @@ export function createStore({
 	/** Where the text of `id` is now, for an entry that is open. */
 	function follow(id: string, held: Held) {
 		for (const one of editing)
-			if (one.id === id) Object.assign(one, { id: held.entry.id, rev: held.rev });
+			if (one.id === id)
+				Object.assign(one, {
+					id: held.entry.id,
+					rev: held.rev,
+					seen: entries.get(held.entry.id)?.entry ?? held.entry,
+				});
 	}
 
 	function take(answer: SyncAnswer, sentJournals: Journal[]) {
@@ -297,13 +303,24 @@ export function createStore({
 	}
 
 	async function exchange() {
+		/** Entries whose photos or sound didn't get there. They wait, and the others go on. */
+		const held = new Set<string>();
 		for (;;) {
 			// After a send without an answer, first hear what became of it. Sending on top of it would
 			// look like a change from another phone.
 			const settling = [...unsent.values()].some((one) => one.doubt);
-			const batch = settling ? [] : nextBatch();
-			const changes = batch.filter((one) => !one.gone);
-			await sendFiles(changes.flatMap(({ id }) => entries.get(id)?.entry ?? []));
+			const batch = settling ? [] : nextBatch(held);
+			for (const { id, gone } of batch) {
+				const entry = entries.get(id)?.entry;
+				if (gone || !entry) continue;
+				try {
+					await sendFiles([entry]);
+				} catch (error) {
+					if (error instanceof Refusal && error.status === 403) throw error;
+					held.add(id);
+				}
+			}
+			const changes = batch.filter((one) => !one.gone && !held.has(one.id));
 			const sending = changes.flatMap(({ id }) => {
 				const [one, held] = [unsent.get(id), entries.get(id)];
 				return one && held ? [{ base: one.base, entry: held.entry }] : [];
@@ -318,13 +335,14 @@ export function createStore({
 			const answer = await send(request);
 			server = "ok";
 			if (answer.reset) {
+				// The numbers from before mean nothing to it now: another phone may have been behind.
+				// So nothing takes the place of anything, and where two differ both are kept.
 				await write({
 					heard: null,
-					unsent: [...entries.values()].map(({ rev, entry }) => ({
-						id: entry.id,
-						base: unsent.get(entry.id)?.base ?? rev,
-						doubt: null,
-					})),
+					unsent: [
+						...[...entries.keys()].map((id) => ({ id, base: 0, doubt: null })),
+						...[...unsent.values()].filter((one) => one.gone).map((one) => ({ ...one, base: 0 })),
+					],
 					unsentJournals: [...journals.keys()].filter((id) => id !== FIRST_JOURNAL.id),
 				});
 				changed();
@@ -346,7 +364,7 @@ export function createStore({
 			waiting.push(change);
 			await save();
 			changed();
-			if (!answer.more && !unsentJournals.size && !nextBatch().length) return;
+			if (!answer.more && !unsentJournals.size && !nextBatch(held).length) return;
 		}
 	}
 
@@ -411,13 +429,23 @@ export function createStore({
 		entry: (id: string) => entries.get(id)?.entry ?? null,
 		/** Opens an entry to write in it. What is saved is based on how it was now. */
 		edit(id: string): Editing {
-			const open = { id, rev: entries.get(id)?.rev ?? 0 };
+			const now = entries.get(id);
+			const open = { id, rev: now?.rev ?? 0, seen: now?.entry ?? null };
 			editing.add(open);
 			return {
 				get id() {
 					return open.id;
 				},
-				put: (entry) => put({ ...entry, id: open.id }, open.rev),
+				put(entry) {
+					const other = entries.get(open.id)?.entry ?? null;
+					// Another window wrote in it, and the server can't keep both when it hasn't seen that.
+					if (other && unsent.has(open.id) && !same(other, open.seen)) {
+						Object.assign(open, { id: crypto.randomUUID(), rev: 0 });
+						bothKept++;
+					}
+					put({ ...entry, id: open.id }, open.rev);
+					open.seen = entries.get(open.id)?.entry ?? null;
+				},
 				close: () => void editing.delete(open),
 			};
 		},

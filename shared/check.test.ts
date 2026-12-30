@@ -105,3 +105,18 @@ test("moments and journals", () => {
 	expect(readJournal(journal)).toEqual(journal);
 	expect(readJournal({ ...journal, name: 1 })).toBeNull();
 });
+
+test("a strange number at the start of a list is no reason to refuse the words", () => {
+	const list = (start: unknown) =>
+		readDoc({ type: "doc", content: [{ type: "orderedList", attrs: { start } }] })?.content?.[0]
+			?.attrs?.start;
+	expect([20261230, 46701234567, -1, 1.5, "7", "x", 1e300].map(list)).toEqual([
+		20261230,
+		46701234567,
+		0,
+		1,
+		7,
+		0,
+		Number.MAX_SAFE_INTEGER,
+	]);
+});

@@ -76,6 +76,16 @@ test("every address is closed to everybody but the owner", async () => {
 	expect((await ask("/api/health", {}, null)).status).toBe(200);
 });
 
+test("only under its own names, so that another website can't point its name here", async () => {
+	const at = async (host: string) =>
+		(await app(new Request(`http://${host}/`, { headers: { "tailscale-user-login": owner } })))
+			.status;
+	for (const host of ["localhost:3340", "127.0.0.1:3340", "[::1]:3340", "box.tail-net.ts.net:8452"])
+		expect([host, await at(host)]).toEqual([host, 200]);
+	for (const host of ["evil.example", "ts.net.evil.example", "box.ts.net.evil.example", "xts.net"])
+		expect([host, await at(host)]).toEqual([host, 403]);
+});
+
 test("without an owner it doesn't start", () => {
 	expect(() => createApp({ owner: " ", store, media, files: new Map() })).toThrow("CANDOR_OWNER");
 });

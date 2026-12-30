@@ -31,7 +31,7 @@ export async function catchUp() {
 	busy = true;
 	try {
 		const { entries, deleted } = store.get();
-		await files.sendRest([...entries, ...deleted]);
+		await files.sendRest([...entries, ...deleted]).catch(() => {});
 		await files.getSmall(entries);
 	} catch {
 		// No network. The next time something happens it goes on.

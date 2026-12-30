@@ -67,6 +67,10 @@ tailscale serve --bg http://127.0.0.1:3340
 **Copy the key somewhere else now**, such as to your password manager. It is the line `CANDOR_KEY`
 in `.env`. Without it nobody can read the journal or its backups, and nobody can make it again.
 
+The coach needs a key from [OpenRouter](https://openrouter.ai): put it in `.env` as
+`OPENROUTER_API_KEY` before the deploy. `COACH_MONTHLY_LIMIT` is the most it may cost in a month, in
+US dollars. Without a key there is no coach, and nothing you write leaves your own server and devices.
+
 Then open the address that Tailscale shows. On an iPhone, share it from Safari and choose "Add to
 Home Screen".
 
@@ -95,7 +99,8 @@ docker compose start
 ```
 
 A phone notices when the server has lost something and sends it again, so an old copy fills up by
-itself when the phone opens the app.
+itself when the phone opens the app. An entry that was changed after the copy was made is then there
+twice, as it was and as it became: nothing takes the place of anything.
 
 ### Deleting
 

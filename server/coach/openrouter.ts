@@ -1,4 +1,6 @@
 export const MODEL = "anthropic/claude-sonnet-5.6";
+/** US dollars for a million tokens, only for when the price of an answer never arrives. */
+const PRICE = { read: 2, written: 10 };
 
 export type Turn = { role: "user" | "assistant"; text: string };
 export type Question = {
@@ -31,7 +33,9 @@ export function openRouter(key: string, model = MODEL): Ask {
 		let timer = setTimeout(() => stop.abort(), SILENCE);
 		const remember = { cache_control: { type: "ephemeral" } };
 		let text = "";
-		let cost = 0;
+		let cost: number | null = null;
+		/** Rather too much than too little, so that the limit holds. */
+		let guess = 0;
 		try {
 			const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
 				method: "POST",
@@ -55,6 +59,8 @@ export function openRouter(key: string, model = MODEL): Ask {
 				}),
 			});
 			if (!response.ok || !response.body) throw new AskError(`status ${response.status}`);
+			const letters = turns.reduce((sum, turn) => sum + turn.text.length, system.length);
+			guess = ((letters / 3) * PRICE.read + maxTokens * PRICE.written) / 1e6;
 			let finish = "";
 			for await (const line of lines(response.body)) {
 				clearTimeout(timer);
@@ -72,10 +78,10 @@ export function openRouter(key: string, model = MODEL): Ask {
 			}
 			if (finish !== "stop") throw new AskError(`ended with ${finish || "nothing"}`);
 			if (!text.trim()) throw new AskError("empty answer");
-			return { text: text.trim(), cost };
+			return { text: text.trim(), cost: cost ?? guess };
 		} catch (error) {
-			if (error instanceof AskError) throw new AskError(error.message, cost);
-			throw new AskError(error instanceof Error ? error.name : "unknown", cost);
+			if (error instanceof AskError) throw new AskError(error.message, cost ?? guess);
+			throw new AskError(error instanceof Error ? error.name : "unknown", cost ?? guess);
 		} finally {
 			clearTimeout(timer);
 			stop.abort();

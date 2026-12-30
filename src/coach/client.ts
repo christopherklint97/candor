@@ -59,6 +59,8 @@ export function createCoachClient(ask: Fetch = (url, init) => fetch(url, init)) 
 		if (now && !now.failed) return;
 		// What was typed is not lost when it never reached the server.
 		const text = said || (now?.failed === "away" ? now.said : "");
+		const last = () => view.state?.messages.filter((message) => message.entry === entry).at(-1);
+		const before = last()?.id;
 		let live: Live = { text: "", help: false, said: text, failed: null };
 		const update = (next: Partial<Live>) => {
 			live = { ...live, ...next };
@@ -101,9 +103,11 @@ export function createCoachClient(ask: Fetch = (url, init) => fetch(url, init)) 
 			setLive(entry, null);
 			return take(view.state);
 		}
-		const kept = view.state?.messages.filter((message) => message.entry === entry).at(-1);
-		if (done || kept?.from === "coach") setLive(entry, null);
-		else update({ failed: reached ? "failed" : "away" });
+		const kept = last();
+		const isNew = kept !== undefined && kept.id !== before;
+		if (done || (isNew && kept.from === "coach")) setLive(entry, null);
+		// The server has what was said, so it isn't sent twice.
+		else update({ failed: reached || isNew ? "failed" : "away" });
 	}
 
 	return {
