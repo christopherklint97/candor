@@ -1,5 +1,5 @@
 import { Placeholder } from "@tiptap/extension-placeholder";
-import { EditorContent, useEditor } from "@tiptap/react";
+import { EditorContent, Extension, useEditor, wrappingInputRule } from "@tiptap/react";
 import { StarterKit } from "@tiptap/starter-kit";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { MAX_MEDIA, MAX_PLACE, MAX_TITLE, readDoc } from "../shared/check.ts";
@@ -21,7 +21,35 @@ import { Button, column, MoreMenu, Sheet, say, useClose } from "./ui.tsx";
 import { useChosenJournal } from "./useChosenJournal.ts";
 import { FormatPanel, Tool } from "./WriteBar.tsx";
 
+/** "1. " begins a list. A year, a date or a phone number with a full stop after it doesn't. */
+const NumberedList = Extension.create({
+	name: "numberedList",
+	addInputRules() {
+		const type = this.editor.schema.nodes.orderedList;
+		if (!type) return [];
+		const getAttributes = ([, start]: RegExpMatchArray) => ({ start: Number(start) });
+		return [
+			wrappingInputRule({
+				find: /^([1-9]\d{0,2})\.\s$/,
+				type,
+				getAttributes,
+				joinPredicate: ([, start], node) => node.childCount + node.attrs.start === Number(start),
+			}),
+		];
+	},
+});
+/** Whose rules turn what is typed into something else: all but the editor's own numbered list. */
+const TYPED = [
+	"bold",
+	"italic",
+	"strike",
+	"heading",
+	"bulletList",
+	"blockquote",
+	NumberedList.name,
+];
 const EXTENSIONS = [
+	NumberedList,
 	StarterKit.configure({
 		heading: { levels: [1, 2, 3] },
 		link: false,
@@ -77,6 +105,7 @@ export function Write({ id, day }: { id: string; day?: string }) {
 		extensions: EXTENSIONS,
 		content: before?.doc ?? EMPTY,
 		injectCSS: false,
+		enableInputRules: TYPED,
 		shouldRerenderOnTransaction: false,
 		onUpdate: () => touch(),
 		editorProps: {
@@ -86,14 +115,6 @@ export function Write({ id, day }: { id: string; day?: string }) {
 				"aria-multiline": "true",
 				"aria-label": "Text",
 				autocapitalize: "sentences",
-			},
-			// A year, a date or a phone number with a full stop after it doesn't begin a list.
-			handleTextInput({ state, dispatch }, from, to, text) {
-				const { $from } = state.selection;
-				const before = $from.parent.textBetween(0, $from.parentOffset, null, "\ufffc");
-				if (!/^\s$/.test(text) || !/^(\d{4,}|0\d+)\.$/.test(before)) return false;
-				dispatch(state.tr.insertText(text, from, to));
-				return true;
 			},
 			handlePaste(_, event) {
 				const pasted = [...(event.clipboardData?.files ?? [])];

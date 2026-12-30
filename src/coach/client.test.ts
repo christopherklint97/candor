@@ -144,6 +144,23 @@ test("a reply without a network is kept, also when the coach spoke last", async 
 	expect(client.get().live.e).toMatchObject({ failed: "away", said: "Four" });
 });
 
+test("a reply isn't taken for sent when the conversation went on somewhere else", async () => {
+	const messages = [message("coach", "How many?")];
+	const client = createCoachClient(async (_, init) => {
+		if (init?.method === "POST") throw new Error("offline");
+		return Response.json({ ...STATE, messages: [...messages] });
+	});
+	await client.load();
+	messages.push(message("me", "Another"), message("coach", "And then?"));
+	await client.answer("e", "Four");
+	expect(client.get().live.e).toMatchObject({ failed: "away", said: "Four" });
+	// This time only the answer was lost on the way.
+	messages.push(message("me", "Five"), message("coach", "Good."));
+	const other = setup([new Error("lost")], () => ({ ...STATE, messages: messages.slice(-2) }));
+	await other.client.answer("e", "Five");
+	expect(other.client.get().live.e).toBeUndefined();
+});
+
 test("the day is the writer's", () => {
 	expect(localDay(new Date(2027, 0, 4, 0, 5))).toBe("2027-01-04");
 });

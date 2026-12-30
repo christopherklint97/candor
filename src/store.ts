@@ -206,10 +206,13 @@ export function createStore({
 		return batch;
 	}
 
-	/** Where the text of `id` is now, for an entry that is open. */
-	function follow(id: string, held: Held) {
+	/**
+	 * Where the text of `id` is now, for an entry that is open. `was` is what this phone had. A
+	 * screen that knew something older stays at its old revision, so that both are kept.
+	 */
+	function follow(id: string, held: Held, was: Entry) {
 		for (const one of editing)
-			if (one.id === id)
+			if (one.id === id && same(one.seen, was))
 				Object.assign(one, {
 					id: held.entry.id,
 					rev: held.rev,
@@ -243,7 +246,7 @@ export function createStore({
 			if (one?.gone) step({ unsent: [{ ...one, base: rev }] });
 			if (!one || !entry) continue;
 			step({ entries: [{ rev, entry }] });
-			follow(id, { rev, entry });
+			follow(id, { rev, entry }, entry);
 			// Changed again while it was on its way: that change is made from this revision.
 			if (same(entry, one.doubt)) step({ sent: [id] });
 			else step({ unsent: [{ id, base: rev, doubt: null }] });
@@ -259,7 +262,7 @@ export function createStore({
 			const later = !same(entry, one.doubt);
 			step({ entries: [now, { rev: copy.rev, entry: later ? moved : copy.entry }], sent: [id] });
 			if (later) step({ unsent: [{ id: moved.id, base: copy.rev, doubt: null }] });
-			follow(id, copy);
+			follow(id, copy, entry);
 			bothKept++;
 		}
 		for (const id of answer.refused)
@@ -279,11 +282,11 @@ export function createStore({
 			if (rev <= one.base) continue;
 			if (known && same(entry, known.entry)) {
 				step({ entries: [{ rev, entry: known.entry }], sent: [id] });
-				follow(id, { rev, entry });
+				follow(id, { rev, entry }, known.entry);
 			} else if (known && same(entry, one.doubt)) {
 				// It did arrive that time. What was written after it is made from it.
 				step({ entries: [{ rev, entry: known.entry }], unsent: [{ id, base: rev, doubt: null }] });
-				follow(id, { rev, entry });
+				follow(id, { rev, entry }, known.entry);
 			}
 			// Else it was changed somewhere else too. The server keeps both when this one is sent.
 			else if (one.gone) step({ entries: [{ rev, entry }], sent: [id] });
@@ -310,13 +313,20 @@ export function createStore({
 			// look like a change from another phone.
 			const settling = [...unsent.values()].some((one) => one.doubt);
 			const batch = settling ? [] : nextBatch(held);
+			let slow = false;
 			for (const { id, gone } of batch) {
 				const entry = entries.get(id)?.entry;
 				if (gone || !entry) continue;
+				// One file that takes too long is enough waiting before the words go.
+				if (slow && entry.media.length) {
+					held.add(id);
+					continue;
+				}
 				try {
 					await sendFiles([entry]);
 				} catch (error) {
 					if (error instanceof Refusal && error.status === 403) throw error;
+					slow ||= error instanceof Error && error.name === "TimeoutError";
 					held.add(id);
 				}
 			}

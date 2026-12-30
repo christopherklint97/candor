@@ -278,6 +278,26 @@ test("two windows write in the same entry before it is sent: both are kept", asy
 	expect(titles(a.store)).toEqual(["Here, and even more", "There"]);
 });
 
+test("a window that sends what the other one wrote doesn't take it for its own", async () => {
+	const [a, b] = [phone(), phone()];
+	const first = titled("a", "First");
+	write(a.store, first).close();
+	await a.store.sync();
+	const here = a.store.edit("a");
+	const { rev } = server.sync({ since: null, entries: [], gone: [], journals: [] }).entries[0] ?? {
+		rev: 0,
+	};
+	a.store.hear({
+		entries: [{ rev, entry: { ...first, title: "There" } }],
+		unsent: [{ id: "a", base: rev, doubt: null }],
+	});
+	await a.store.sync();
+	here.put({ ...first, title: "Here" });
+	await a.store.sync();
+	await b.store.sync();
+	expect(titles(b.store)).toEqual(["Here", "There"]);
+});
+
 test("a deleted entry can be brought back, or removed for good everywhere", async () => {
 	const a = phone();
 	const b = phone();
