@@ -13,15 +13,18 @@ export type Journal = {
 	entries(from?: string, to?: string): Entry[];
 };
 
-/** Goes last in the list in database.ts. Text is sealed; days, times and amounts are not. */
+/** A migration in database.ts. Text is sealed; days, times and amounts are not. */
 export const COACH_TABLES = `
 	create table coach_messages (
 		id text primary key,
-		entry text not null references entries (id) on delete cascade,
+		entry text not null,
 		at integer not null,
 		body blob not null
 	) strict;
 	create index coach_messages_entry on coach_messages (entry, at);
+	-- An entry that is gone for good takes what was said about it with it.
+	create trigger coach_messages_gone after update of sealed on entries when new.sealed is null
+	begin delete from coach_messages where entry = new.id; end;
 	create table coach_reviews (
 		id text primary key,
 		kind text not null check (kind in ('week', 'month')),

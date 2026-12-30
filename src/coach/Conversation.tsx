@@ -147,7 +147,7 @@ function Answer({ entry }: { entry: string }) {
 				value={text}
 				onChange={(event) => setText(event.target.value)}
 				rows={1}
-				maxLength={8000}
+				maxLength={4000}
 				aria-label="Answer the coach"
 				placeholder="Answer"
 				className="field-sizing-content max-h-[12rem] min-h-[44px] flex-1 resize-none rounded-[22px] bg-fill px-4 py-2.5 placeholder:text-quiet"

@@ -55,7 +55,8 @@ export function CoachInsights() {
 					disabled={state.making}
 					className="mb-7"
 					onClick={async () => {
-						if (!(await coach.readAll())) say("Couldn't start. Are there enough entries, and a network?");
+						if (!(await coach.readAll()))
+							say("Couldn't start. Are there enough entries, and a network?");
 					}}
 				>
 					Read everything now

@@ -46,30 +46,34 @@ export function createCoach({
 		return store.spentSince(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), 1));
 	};
 	const costOf = (error: unknown) => Number((error as { cost?: unknown })?.cost) || 0;
-	const known = () => ({
-		goals: store.settings().goals,
-		patterns: store.patterns(),
-		reviews: store.reviews(),
-	});
-
-	function state(): CoachState {
-		// Quotes from an entry that was deleted or changed since don't stay behind.
-		const entries = new Map(journal.entries().map((entry) => [entry.id, entry]));
+	/** Quotes from an entry that was deleted or changed since don't stay behind. */
+	function standing(entries: Map<string, Entry>) {
 		const there = (proof: Proof[]) =>
 			proof.filter(({ entry, quote }) => {
 				const found = entries.get(entry);
 				return found && isIn(found, quote);
 			});
 		return {
+			reviews: store.reviews().map((review) => ({ ...review, proof: there(review.proof) })),
+			// One that they called wrong stays known, so that it isn't claimed again.
+			patterns: store
+				.patterns()
+				.map((pattern) => ({ ...pattern, proof: there(pattern.proof) }))
+				.filter(({ proof, verdict }) => verdict === "wrong" || proof.length > 0),
+		};
+	}
+	const byId = () => new Map(journal.entries().map((entry) => [entry.id, entry]));
+	const known = () => ({ goals: store.settings().goals, ...standing(byId()) });
+
+	function state(): CoachState {
+		const entries = byId();
+		const { reviews, patterns } = standing(entries);
+		return {
 			ready: ask !== null,
 			...store.settings(),
 			messages: store.messages().filter(({ entry }) => entries.has(entry)),
-			reviews: store.reviews().map((review) => ({ ...review, proof: there(review.proof) })),
-			patterns: store
-				.patterns()
-				.filter(({ verdict }) => verdict !== "wrong")
-				.map((pattern) => ({ ...pattern, proof: there(pattern.proof) }))
-				.filter(({ proof }) => proof.length > 0),
+			reviews,
+			patterns: patterns.filter(({ verdict }) => verdict !== "wrong"),
 			making: making !== null,
 			spent: spent(),
 			limit,

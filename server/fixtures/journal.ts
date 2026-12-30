@@ -25,9 +25,8 @@ export const entry = (at: string, text: string, rest: Partial<Entry> = {}): Entr
 /** The coach's tables in memory, beside entries that are only a list. */
 export function fakeJournal(entries: Entry[]): Journal {
 	const db = new Database(":memory:", { strict: true });
-	db.run("pragma foreign_keys = on");
-	db.run("create table entries (id text primary key) strict");
-	for (const { id } of entries) db.query("insert into entries values (?)").run(id);
+	db.run("create table entries (id text primary key, sealed blob) strict");
+	for (const { id } of entries) db.query("insert into entries (id) values (?)").run(id);
 	db.run(COACH_TABLES);
 	return {
 		db,
