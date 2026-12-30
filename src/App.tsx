@@ -36,6 +36,8 @@ function Journal() {
 	}, [bothKept]);
 	useEffect(() => {
 		const close = (event: KeyboardEvent) => {
+			// It closes a sheet by itself, and then not what is under it too.
+			if (document.querySelector("dialog[open]")) return;
 			if (event.key === "Escape" && !event.defaultPrevented) back();
 		};
 		window.addEventListener("keydown", close);
