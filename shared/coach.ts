@@ -1,6 +1,14 @@
 /** What the coach's part of the server sends to the page. */
 
-export type Message = { id: string; entry: string; from: "coach" | "me"; text: string; at: number };
+export type Message = {
+	id: string;
+	entry: string;
+	from: "coach" | "me";
+	text: string;
+	at: number;
+	/** The entry may be about being in danger: show where to get help. */
+	help: boolean;
+};
 
 /** A claim about the writer, and the writer's own words that show it. */
 export type Proof = { entry: string; day: string; quote: string };
@@ -34,6 +42,8 @@ export type CoachState = {
 	messages: Message[];
 	reviews: Review[];
 	patterns: Pattern[];
+	/** A review is being written right now. Ask again in a few seconds. */
+	making: boolean;
 	/** US dollars this calendar month, and the most it may be. */
 	spent: number;
 	limit: number;
