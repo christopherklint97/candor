@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { type Entry, plainText } from "../../shared/entry.ts";
 import { dayNumber, dayOf, today } from "../days.ts";
 import { useJournal } from "../here.ts";
+import { useShown } from "../nav.ts";
 import { Ask, Button, IconButton, say } from "../ui.tsx";
 import { coach, useCoach } from "./here.ts";
 import { Help, TurnOn } from "./parts.tsx";
@@ -19,12 +20,15 @@ const FRESH_DAYS = 2;
 export function Coach({ entry }: { entry: Entry }) {
 	const { state, live } = useCoach();
 	const { unsent, refused } = useJournal();
+	// Under the writing screen the entry isn't finished yet.
+	const reading = useShown().screens.at(-1) === `entry/${entry.id}`;
 	const [asking, setAsking] = useState<"terms" | "forget" | null>(null);
 	const messages = state?.messages.filter((message) => message.entry === entry.id) ?? [];
 	const now = live[entry.id];
 	const waiting = unsent.has(entry.id);
 	const words = plainText(entry.doc);
 	const wanted =
+		reading &&
 		state?.ready &&
 		state.on &&
 		state.auto &&
@@ -42,7 +46,7 @@ export function Coach({ entry }: { entry: Entry }) {
 	if (!messages.length && !now) {
 		if (!words || wanted) return null;
 		return (
-			<section aria-label="Coach" className="mt-8">
+			<section aria-label="Coach">
 				<Button
 					look="other"
 					disabled={state.on && waiting}
@@ -60,7 +64,7 @@ export function Coach({ entry }: { entry: Entry }) {
 	const last = messages.at(-1);
 	const saidKept = last?.from === "me" && last.text === now?.said;
 	return (
-		<section aria-label="Coach" className="mt-8 border-t border-line pt-5">
+		<section aria-label="Coach" className="border-t border-line pt-5">
 			{(now?.help || messages.some((message) => message.help)) && <Help />}
 			<div className="space-y-4">
 				{messages.map((message) => (
