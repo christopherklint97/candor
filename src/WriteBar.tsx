@@ -22,10 +22,12 @@ export function Tool({ label, icon, on, mark, onClick }: ToolProps) {
 			aria-pressed={on}
 			{...stayToo}
 			onClick={onClick}
-			className={`relative flex h-[44px] min-w-[44px] flex-1 items-center justify-center rounded-full active:bg-fill ${on ? "bg-accent-soft text-accent" : ""}`}
+			className={`flex h-[44px] min-w-[44px] flex-1 items-center justify-center rounded-full active:bg-fill ${on ? "bg-accent-soft text-accent" : ""}`}
 		>
-			<Icon name={icon} />
-			{mark && <span className="absolute right-[24%] bottom-1.5 size-1.5 rounded-full bg-accent" />}
+			<span className="relative">
+				<Icon name={icon} />
+				{mark && <span className="absolute -right-1 -bottom-1 size-1.5 rounded-full bg-accent" />}
+			</span>
 		</button>
 	);
 }

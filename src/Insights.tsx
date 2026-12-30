@@ -18,28 +18,10 @@ export function InsightsPage() {
 	return (
 		<Page title="Insights">
 			<div className="mb-4 grid grid-cols-2 gap-3">
-				<Tile
-					title="In a row"
-					value={weeks}
-					unit={weeks === 1 ? "week" : "weeks"}
-					note={`Longest: ${longestWeeks}`}
-				/>
-				<Tile
-					title="In a row"
-					value={days}
-					unit={days === 1 ? "day" : "days"}
-					note={`Longest: ${longestDays}`}
-				/>
-				<Tile
-					title="This year"
-					value={thisYear}
-					unit={thisYear === 1 ? "day written" : "days written"}
-				/>
-				<Tile
-					title="In all"
-					value={entries.length}
-					unit={entries.length === 1 ? "entry" : "entries"}
-				/>
+				<Tile title="Weeks in a row" value={weeks} note={`Longest: ${longestWeeks}`} />
+				<Tile title="Days in a row" value={days} note={`Longest: ${longestDays}`} />
+				<Tile title="Days this year" value={thisYear} />
+				<Tile title="Entries" value={entries.length} />
 			</div>
 			<MoodOverTime entries={entries} now={now} />
 			{/* The coach's reviews, patterns and goals. Everything here is in src/coach/. */}
@@ -48,17 +30,14 @@ export function InsightsPage() {
 	);
 }
 
-type TileProps = { title: string; value: number; unit: string; note?: string };
-const Tile = ({ title, value, unit, note }: TileProps) => (
-	<section className="flex min-h-[8.2rem] flex-col rounded-[24px] bg-card p-4 shadow-card">
+type TileProps = { title: string; value: number; note?: string };
+const Tile = ({ title, value, note }: TileProps) => (
+	<section className="rounded-[24px] bg-card p-4 shadow-card">
 		<h2 className="text-[0.9rem] font-semibold text-quiet">{title}</h2>
-		<p className="mt-auto leading-tight">
-			<span className="block font-rounded text-[2.3rem] leading-none font-bold">
-				{value.toLocaleString("en")}
-			</span>
-			<span className="font-medium">{unit}</span>
+		<p className="mt-2 font-rounded text-[2.3rem] leading-none font-bold">
+			{value.toLocaleString("en")}
 		</p>
-		{note && <p className="mt-0.5 text-[0.85rem] text-quiet">{note}</p>}
+		{note && <p className="mt-1.5 text-[0.85rem] text-quiet">{note}</p>}
 	</section>
 );
 

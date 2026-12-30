@@ -114,9 +114,9 @@ function Read({ entry }: { entry: Entry }) {
 								</span>
 							)}
 							{starred && (
-								<span className="flex items-center gap-1.5">
+								<span className="flex">
 									<Icon name="starred" className="size-4 text-star" />
-									Starred
+									<span className="sr-only">Starred</span>
 								</span>
 							)}
 						</div>

@@ -221,7 +221,7 @@ const EntryCard = memo(function EntryCard({
 								className="size-2.5 flex-none rounded-full"
 								style={{ background: colourOf(journal) }}
 							/>
-							<span className="truncate">{journal.name}</span>
+							<span className="truncate max-[359px]:sr-only">{journal.name}</span>
 						</span>
 					</>
 				)}

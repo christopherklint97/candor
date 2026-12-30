@@ -51,14 +51,15 @@ function Journal() {
 	const top = screens.length;
 	return (
 		<>
-			<Screen depth={0} top={top}>
-				{/* The journal stays where it was scrolled to while another tab is open. */}
-				<div hidden={tab !== ""}>
-					<JournalPage />
-				</div>
-				{tab === "insights" && <InsightsPage />}
-				{tab === "settings" && <SettingsPage />}
+			{/* The journal stays where it was scrolled to while another tab is open. */}
+			<Screen depth={0} top={top} aside={tab !== ""}>
+				<JournalPage />
 			</Screen>
+			{tab !== "" && (
+				<Screen key={tab} depth={0} top={top}>
+					{tab === "insights" ? <InsightsPage /> : <SettingsPage />}
+				</Screen>
+			)}
 			<Tabs tab={tab} under={top > 0} />
 			{all.map((place, i) => (
 				<Screen
@@ -99,10 +100,17 @@ function Place({ place }: { place: string }) {
 	}
 }
 
-type ScreenProps = { depth: number; top: number; over?: "push" | "cover"; children: ReactNode };
-function Screen({ depth, top, over, children }: ScreenProps) {
+type ScreenProps = {
+	depth: number;
+	top: number;
+	over?: "push" | "cover";
+	/** Another tab is open. */
+	aside?: boolean;
+	children: ReactNode;
+};
+function Screen({ depth, top, over, aside = false, children }: ScreenProps) {
 	const screen = useRef<HTMLDivElement>(null);
-	const isTop = depth === top;
+	const isTop = depth === top && !aside;
 	const wasUnder = useRef(false);
 	useEffect(() => {
 		const { current } = screen;
@@ -125,6 +133,7 @@ function Screen({ depth, top, over, children }: ScreenProps) {
 			ref={screen}
 			className="screen"
 			data-over={over}
+			data-aside={aside || undefined}
 			data-under={depth < top || undefined}
 			data-leaving={depth > top || undefined}
 			inert={!isTop}
@@ -153,7 +162,9 @@ function Tabs({ tab, under }: { tab: string; under: boolean }) {
 						aria-current={id === tab ? "page" : undefined}
 						onClick={() => {
 							if (id === tab)
-								document.querySelector(".screen")?.scrollTo({ top: 0, behavior: "smooth" });
+								document
+									.querySelector(".screen:not([data-aside])")
+									?.scrollTo({ top: 0, behavior: "smooth" });
 							else goTab(id);
 						}}
 						className={`flex h-[52px] w-[70px] flex-col items-center justify-center gap-0.5 rounded-[27px] text-[0.68rem] font-semibold min-[360px]:w-[80px] ${id === tab ? "bg-accent-soft text-accent" : ""}`}
@@ -163,16 +174,15 @@ function Tabs({ tab, under }: { tab: string; under: boolean }) {
 					</button>
 				))}
 			</nav>
-			{tab === "" && (
-				<button
-					type="button"
-					aria-label="New entry"
-					onClick={() => go(`write/${crypto.randomUUID()}`)}
-					className="flex size-[60px] flex-none items-center justify-center rounded-full bg-accent text-accent-ink shadow-float active:opacity-80"
-				>
-					<Icon name="plus" className="size-7" />
-				</button>
-			)}
+			{/* On every tab, so that the tabs never move under the thumb. */}
+			<button
+				type="button"
+				aria-label="New entry"
+				onClick={() => go(`write/${crypto.randomUUID()}`)}
+				className="flex size-[60px] flex-none items-center justify-center rounded-full bg-accent text-accent-ink shadow-float active:opacity-80"
+			>
+				<Icon name="plus" className="size-7" />
+			</button>
 		</div>
 	);
 }

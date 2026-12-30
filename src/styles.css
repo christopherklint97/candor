@@ -139,7 +139,8 @@
 }
 
 @utility glass {
-	background: color-mix(in srgb, var(--raised) 78%, transparent);
+	/* Also readable where the blur is turned off. */
+	background: color-mix(in srgb, var(--raised) 88%, transparent);
 	-webkit-backdrop-filter: blur(20px) saturate(1.6);
 	backdrop-filter: blur(20px) saturate(1.6);
 	border: 0.5px solid color-mix(in srgb, var(--ink) 12%, transparent);
@@ -156,11 +157,21 @@ html[data-covered] #root {
 html[data-covered] #root dialog {
 	display: none;
 }
+html[data-covered] body::before {
+	content: "";
+	position: fixed;
+	inset: 0;
+	background: var(--page);
+}
 html[data-covered] body::after {
 	content: "";
 	position: fixed;
 	inset: 0;
-	background: var(--page) url("/icon.svg") center / 84px no-repeat;
+	width: 84px;
+	height: 84px;
+	margin: auto;
+	border-radius: 20px;
+	background: url("/icon.svg") center / cover;
 }
 
 /* Screens */
@@ -176,6 +187,9 @@ html[data-covered] body::after {
 .screen[data-under] {
 	visibility: hidden;
 	transition: visibility 0s 0.4s;
+}
+.screen[data-aside] {
+	visibility: hidden;
 }
 .screen[data-over] {
 	animation: slide-in 0.38s cubic-bezier(0.32, 0.72, 0, 1);
@@ -247,6 +261,7 @@ html[data-covered] body::after {
 }
 .menu {
 	--time: 0.16s;
+	background: color-mix(in srgb, var(--raised) 95%, transparent);
 	opacity: 0;
 	transform: scale(0.85);
 }

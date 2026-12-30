@@ -5,7 +5,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { MAX_MEDIA, MAX_PLACE, MAX_TITLE, readDoc } from "../shared/check.ts";
 import type { Doc, Entry, Media } from "../shared/entry.ts";
 import { moodName } from "../shared/moods.ts";
-import { now, show, showDay } from "./days.ts";
+import { now, show, showShort } from "./days.ts";
 import { isEmpty, journalOf } from "./entries.ts";
 import { catchUp, catchUpSoon, store, useJournal } from "./here.ts";
 import { Icon } from "./icons.tsx";
@@ -134,12 +134,18 @@ export function Write({ id, day }: { id: string; day?: string }) {
 	}, [id, flush]);
 
 	// During the tap that opened this screen, or the iPhone shows no keyboard.
+	// This way of focusing never scrolls, and in Safari it also puts the caret where it should be.
 	useLayoutEffect(() => {
 		if (!editor) return;
 		if (before) editor.commands.setTextSelection(editor.state.doc.content.size);
-		editor.view.dom.focus({ preventScroll: true });
+		editor.view.focus();
 		screen.current?.scrollTo(0, 0);
 	}, [editor, before]);
+	// Pictures come at the top. At once: Safari gives up a smooth way there when something is put in.
+	const isAdding = adding > 0;
+	useLayoutEffect(() => {
+		if (isAdding) screen.current?.scrollTo(0, 0);
+	}, [isAdding]);
 	useEffect(() => {
 		const view = window.visualViewport;
 		const show = () => {
@@ -174,7 +180,7 @@ export function Write({ id, day }: { id: string; day?: string }) {
 		if (editor.isEmpty) editor.commands.setContent(pieces, { emitUpdate: true });
 		else editor.commands.insertContentAt(editor.state.doc.content.size, pieces);
 		editor.commands.setTextSelection(editor.state.doc.content.size);
-		editor.view.dom.focus({ preventScroll: true });
+		editor.view.focus();
 		editor.commands.scrollIntoView();
 	}
 	function moveToDeleted() {
@@ -227,8 +233,11 @@ export function Write({ id, day }: { id: string; day?: string }) {
 					</button>
 				</div>
 			</header>
-			<div ref={screen} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-				<div className={`${column} pt-2`}>
+			<div
+				ref={screen}
+				className="min-h-0 flex-1 overflow-y-auto overscroll-contain mask-t-from-[calc(100%-0.75rem)]"
+			>
+				<div className={`${column} pt-3`}>
 					{(pictures.length > 0 || adding > 0) && (
 						<Pictures media={pictures} adding={adding} onOpen={setViewed} onRemove={removeMedia} />
 					)}
@@ -255,9 +264,9 @@ export function Write({ id, day }: { id: string; day?: string }) {
 							onKeyDown={(event) => {
 								if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
 								event.preventDefault();
-								editor.view.dom.focus({ preventScroll: true });
+								editor.view.focus();
 							}}
-							className="size-full resize-none overflow-hidden bg-transparent outline-none placeholder:text-quiet/80"
+							className="size-full resize-none overflow-hidden bg-transparent outline-none placeholder:text-quiet"
 						/>
 					</div>
 					{(draft.place || draft.mood !== null) && (
@@ -355,7 +364,7 @@ const FormatButton = ({ on, onClick }: { on: boolean; onClick(): void }) => (
 function Moment({ at, onChange }: { at: string; onChange(at: string): void }) {
 	return (
 		<div className="relative flex min-h-[44px] min-w-0 flex-1 flex-col items-center justify-center rounded-2xl text-center leading-tight has-focus-visible:outline-3 has-focus-visible:outline-accent">
-			<span className="max-w-full truncate font-semibold">{showDay(at)}</span>
+			<span className="max-w-full truncate font-semibold">{showShort(at)}</span>
 			<span className="text-[0.82rem] text-quiet">{show("time", at)}</span>
 			<input
 				type="datetime-local"

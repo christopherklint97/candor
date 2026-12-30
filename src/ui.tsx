@@ -83,7 +83,7 @@ export function Page({ title, onBack, actions, about, children }: PageProps) {
 					ref={big}
 					tabIndex={-1}
 					data-first
-					className={`font-bold tracking-tight text-balance break-words ${onBack ? "pt-1 pb-4 text-[1.75rem] leading-tight" : "-mt-[46px] min-h-[46px] pr-[108px] pb-4 text-[2.1rem] leading-[46px]"}`}
+					className={`font-bold tracking-tight text-balance break-words ${onBack ? "pt-1 pb-4 text-[1.75rem] leading-tight" : "-mt-[53px] min-h-[46px] pr-[108px] pb-5 text-[2.1rem] leading-[46px]"}`}
 				>
 					{title}
 				</h1>

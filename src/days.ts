@@ -21,10 +21,11 @@ export const weekNumber = (day: string) => Math.floor((dayNumber(day) + 3) / 7);
 /** Monday is 0. */
 export const weekday = (day: string) => (dayNumber(day) + 3) % 7;
 
-type Look = "day" | "short" | "month" | "monthYear" | "time" | "full";
+type Look = "day" | "short" | "shortYear" | "month" | "monthYear" | "time" | "full";
 const LOOKS: { [look in Look]: Intl.DateTimeFormatOptions } = {
 	day: { weekday: "long", day: "numeric", month: "long" },
 	short: { weekday: "short", day: "numeric", month: "short" },
+	shortYear: { day: "numeric", month: "short", year: "numeric" },
 	full: { weekday: "long", day: "numeric", month: "long", year: "numeric" },
 	month: { month: "long" },
 	monthYear: { month: "long", year: "numeric" },
@@ -53,6 +54,8 @@ export const show = (look: Look, moment: string) =>
 /** The year only when it isn't this one. */
 export const showDay = (moment: string, thisDay = today()) =>
 	show(moment.slice(0, 4) === thisDay.slice(0, 4) ? "day" : "full", moment);
+export const showShort = (moment: string, thisDay = today()) =>
+	show(moment.slice(0, 4) === thisDay.slice(0, 4) ? "short" : "shortYear", moment);
 export const showMonth = (moment: string, thisDay = today()) =>
 	show(
 		moment.slice(0, 4) === thisDay.slice(0, 4) ? "month" : "monthYear",
