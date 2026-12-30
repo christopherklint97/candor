@@ -83,14 +83,14 @@ after 30 days.
 
 What it is built on, and how strong the evidence is:
 
-| Used for | Method | Evidence |
-| --- | --- | --- |
-| Telling what happened from the story about it | Cognitive behavioural therapy | The most studied talking therapy |
-| Doing before feeling like it, when avoiding | Behavioural activation | As good as CBT for depression in the short term (Cochrane 2020, moderate certainty) |
-| Room for feelings that can't be argued away, acting on values | Acceptance and commitment therapy | About equal to CBT; few direct comparisons, most small |
-| Changing a habit | Motivational interviewing | Ask, don't argue: confrontation goes with more resistance |
-| Goals and weekly reviews | Following up on progress | Raises the odds of reaching a goal (138 trials, d = 0.40) |
-| Writing itself | Expressive writing | A small effect (g = 0.12), and it comes later |
+| Used for                                                      | Method                            | Evidence                                                                            |
+| ------------------------------------------------------------- | --------------------------------- | ----------------------------------------------------------------------------------- |
+| Telling what happened from the story about it                 | Cognitive behavioural therapy     | The most studied talking therapy                                                    |
+| Doing before feeling like it, when avoiding                   | Behavioural activation            | As good as CBT for depression in the short term (Cochrane 2020, moderate certainty) |
+| Room for feelings that can't be argued away, acting on values | Acceptance and commitment therapy | About equal to CBT; few direct comparisons, most small                              |
+| Changing a habit                                              | Motivational interviewing         | Ask, don't argue: confrontation goes with more resistance                           |
+| Goals and weekly reviews                                      | Following up on progress          | Raises the odds of reaching a goal (138 trials, d = 0.40)                           |
+| Writing itself                                                | Expressive writing                | A small effect (g = 0.12), and it comes later                                       |
 
 These are studies of people and programmes, not of this app.
 
