@@ -31,7 +31,8 @@ One Candor is for one person. It runs on a small computer at home and is opened 
   readable: ids, dates, revisions, amounts. So a backup is safe to keep somewhere else.
 - The screen lock asks for Face ID with a passkey on the device, checked in the page. It keeps out
   somebody who borrows the phone. It is not a login, and the app doesn't claim it is.
-- Only the text of entries goes to the coach, and only when the coach is on. Photos, sound, video
+- Only the text of entries, with their day and mood, and the goals go to the coach, and only when it
+  is on. Photos, sound, video
   and places never do. Requests go through OpenRouter with `provider: { zdr: true,
   data_collection: "deny" }`, so only to hosts that keep nothing.
 - Never log text from entries, also not in errors.
