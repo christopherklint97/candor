@@ -1,0 +1,109 @@
+import { expect, test } from "bun:test";
+import type { CoachState, Message, Piece } from "../../shared/coach.ts";
+import { createCoachClient, localDay } from "./client.ts";
+
+const STATE: CoachState = {
+	ready: true,
+	on: true,
+	auto: true,
+	goals: "",
+	messages: [],
+	reviews: [],
+	patterns: [],
+	making: false,
+	spent: 0,
+	limit: 5,
+};
+const message = (from: Message["from"], text: string): Message => ({
+	id: text,
+	entry: "e",
+	from,
+	text,
+	at: 1,
+	help: false,
+});
+const stream = (pieces: Piece[], size: number, breaks = false) => {
+	const bytes = new TextEncoder().encode(pieces.map((one) => `${JSON.stringify(one)}\n`).join(""));
+	let at = 0;
+	return new Response(
+		new ReadableStream({
+			pull(controller) {
+				const from = at;
+				at += size;
+				if (from < bytes.length) controller.enqueue(bytes.slice(from, at));
+				else if (breaks) controller.error(new Error("gone"));
+				else controller.close();
+			},
+		}),
+	);
+};
+
+function setup(answers: (Response | Error)[], state: () => CoachState = () => STATE) {
+	const sent: string[] = [];
+	const client = createCoachClient(async (_: string, init?: RequestInit) => {
+		if (init?.method !== "POST") return Response.json(state());
+		sent.push(String(init.body));
+		const next = answers.shift();
+		if (!next || next instanceof Error) throw next;
+		return next;
+	});
+	const texts: string[] = [];
+	client.subscribe(() => texts.push(client.get().live.e?.text ?? ""));
+	return { client, sent, texts };
+}
+
+test("the answer grows while it is written, and then comes from the server", async () => {
+	const done = message("coach", "Så här: gör det.");
+	const pieces: Piece[] = [
+		{ type: "help" },
+		{ type: "text", text: "Så här" },
+		{ type: "text", text: ": gör det." },
+		{ type: "done", message: done },
+	];
+	// Cut in the middle of letters and lines.
+	for (const size of [1, 7, 1000]) {
+		const { client, texts } = setup([stream(pieces, size)], () => ({ ...STATE, messages: [done] }));
+		await client.answer("e");
+		expect(texts).toContain("Så här");
+		expect(texts).toContain("Så här: gör det.");
+		expect(client.get().live.e).toBeUndefined();
+		expect(client.get().state?.messages).toEqual([done]);
+	}
+});
+
+test("without a network the words are kept and sent the next time", async () => {
+	const { client, sent } = setup([
+		new Error("offline"),
+		Response.json({ error: "limit" }, { status: 409 }),
+	]);
+	await client.answer("e", "Four pages");
+	expect(client.get().live.e).toMatchObject({ failed: "away", said: "Four pages" });
+	await client.answer("e");
+	expect(sent).toEqual(['{"text":"Four pages"}', '{"text":"Four pages"}']);
+	expect(client.get().live.e?.failed).toBe("limit");
+});
+
+test("a broken line: the answer the server kept is shown", async () => {
+	const kept = message("coach", "Whole.");
+	const half: Piece[] = [{ type: "text", text: "Who" }];
+	const good = setup([stream(half, 9, true)], () => ({ ...STATE, messages: [kept] }));
+	await good.client.answer("e");
+	expect(good.client.get().live.e).toBeUndefined();
+
+	const bad = setup([stream(half, 9, true)], () => ({ ...STATE, messages: [message("me", "Hi")] }));
+	await bad.client.answer("e", "Hi");
+	expect(bad.client.get().live.e?.failed).toBe("failed");
+	// The server has the words, so they aren't sent twice.
+	await bad.client.answer("e");
+	expect(bad.sent[1]).toBe("{}");
+});
+
+test("one answer at a time", async () => {
+	const { client, sent } = setup([stream([], 1), stream([], 1)]);
+	await Promise.all([client.answer("e"), client.answer("e")]);
+	expect(sent).toHaveLength(1);
+});
+
+test("the day is the writer's", () => {
+	expect(localDay(new Date(2027, 0, 4, 0, 5))).toBe("2027-01-04");
+});
