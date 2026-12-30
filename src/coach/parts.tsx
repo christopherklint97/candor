@@ -11,7 +11,7 @@ export function Help() {
 			aria-label="Get help now"
 			className="mb-4 rounded-[22px] border border-problem/40 bg-card p-4 shadow-card"
 		>
-			<h3 className="font-semibold">You don't have to be alone with this</h3>
+			<h3 className="font-semibold">You don’t have to be alone with this</h3>
 			<p className="mt-1">
 				If you or somebody else may be in danger right now, call{" "}
 				<a href="tel:112" className="font-semibold text-accent underline underline-offset-4">
@@ -72,7 +72,7 @@ function Terms({ onDone }: { onDone?: () => void }) {
 	const turnOn = async () => {
 		const { state } = coach.get();
 		if (state && (await coach.save({ on: true, auto: true, goals: state.goals }))) close(onDone);
-		else say("Couldn't turn it on. Is there a network?");
+		else say("Couldn’t turn it on. Is there a network?");
 	};
 	return (
 		<>
@@ -87,7 +87,7 @@ function Terms({ onDone }: { onDone?: () => void }) {
 					never are.
 				</p>
 				<p>
-					<strong>What it isn't:</strong> a therapist or a doctor. It can be wrong. It gives no
+					<strong>What it isn’t:</strong> a therapist or a doctor. It can be wrong. It gives no
 					diagnosis and is no help in an emergency.
 				</p>
 			</div>

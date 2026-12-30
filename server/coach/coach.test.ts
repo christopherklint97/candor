@@ -198,14 +198,26 @@ describe("answers", () => {
 		const wait = new Promise<void>((done) => {
 			release = done;
 		});
-		const { call, on, say } = setup([LAST], [() => wait.then(() => "One.")]);
+		const { call, on, say, state } = setup([LAST], [() => wait.then(() => "One.")]);
 		await on();
 		const first = say(LAST.id);
 		await Bun.sleep(1);
 		expect(await say(LAST.id)).toEqual({ status: 409, error: "busy" });
 		expect((await call("DELETE", `/api/coach/entries/${LAST.id}`)).status).toBe(409);
+		expect((await state()).answering).toEqual([LAST.id]);
 		release();
 		expect(said((await first).pieces)).toBe("One.");
+		expect((await state()).answering).toEqual([]);
+	});
+
+	test("a removed conversation is gone, and isn't begun again unasked", async () => {
+		const { call, on, say, state } = setup([LAST], ["One.", "Two."]);
+		await on();
+		await say(LAST.id);
+		expect((await state()).quiet).toEqual([]);
+		await call("DELETE", `/api/coach/entries/${LAST.id}`);
+		expect(await state()).toMatchObject({ messages: [], quiet: [LAST.id] });
+		expect(said((await say(LAST.id)).pieces)).toBe("Two."); // Asked for.
 	});
 
 	test("the phone goes to sleep: the answer is kept", async () => {

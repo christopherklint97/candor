@@ -12,7 +12,7 @@ export function CoachInsights() {
 	const [older, setOlder] = useState(false);
 	const [goals, setGoals] = useState(false);
 	if (!state?.ready || (!state.on && !state.reviews.length && !state.patterns.length)) return null;
-	const reviews = [...state.reviews].sort((a, b) => b.at - a.at);
+	const reviews = state.reviews.toSorted((a, b) => b.to.localeCompare(a.to) || b.at - a.at);
 	const patterns = state.patterns.filter((pattern) => pattern.verdict !== "wrong");
 	return (
 		<>
@@ -56,7 +56,7 @@ export function CoachInsights() {
 					className="mb-7"
 					onClick={async () => {
 						if (!(await coach.readAll()))
-							say("Couldn't start. Are there enough entries, and a network?");
+							say("Couldn’t start. Are there enough entries, and a network?");
 					}}
 				>
 					Read everything now
@@ -83,9 +83,9 @@ function ReviewCard({ review }: { review: Review }) {
 
 function PatternCard({ pattern }: { pattern: Pattern }) {
 	const judge = async (verdict: Pattern["verdict"]) => {
-		if (!(await coach.judge(pattern.id, verdict))) return say("Couldn't save. Is there a network?");
+		if (!(await coach.judge(pattern.id, verdict))) return say("Couldn’t save. Is there a network?");
 		if (verdict === "wrong")
-			say("The coach won't claim it again.", {
+			say("The coach won’t claim it again.", {
 				label: "Undo",
 				run: () => void coach.judge(pattern.id, "none"),
 			});
@@ -101,10 +101,10 @@ function PatternCard({ pattern }: { pattern: Pattern }) {
 					aria-pressed={right}
 					onClick={() => void judge(right ? "none" : "right")}
 				>
-					That's right
+					That’s right
 				</Button>
 				<Button look="other" onClick={() => void judge("wrong")}>
-					That's wrong
+					That’s wrong
 				</Button>
 			</div>
 		</article>

@@ -10,8 +10,8 @@ import { Help, TurnOn } from "./parts.tsx";
 const WHY = {
 	limit: "The coach has used what it may this month. It is back on the first.",
 	off: "The coach is off.",
-	failed: "The coach couldn't finish its answer.",
-	away: "Couldn't reach the coach.",
+	failed: "The coach couldn’t finish its answer.",
+	away: "Couldn’t reach the coach.",
 };
 /** The coach answers by itself only what was just lived, not old entries that are opened again. */
 const FRESH_DAYS = 2;
@@ -25,6 +25,7 @@ export function Coach({ entry }: { entry: Entry }) {
 	const [asking, setAsking] = useState<"terms" | "forget" | null>(null);
 	const messages = state?.messages.filter((message) => message.entry === entry.id) ?? [];
 	const now = live[entry.id];
+	const elsewhere = !now && !!state?.answering.includes(entry.id);
 	const waiting = unsent.has(entry.id);
 	const words = plainText(entry.doc);
 	const wanted =
@@ -34,16 +35,19 @@ export function Coach({ entry }: { entry: Entry }) {
 		state.auto &&
 		!messages.length &&
 		!now &&
+		!elsewhere &&
+		!state.quiet.includes(entry.id) &&
+		!coach.hasBegun(entry.id) &&
 		!waiting &&
 		words &&
 		!entry.deleted &&
 		dayNumber(today()) - dayNumber(dayOf(entry.at)) <= FRESH_DAYS;
 	useEffect(() => {
-		if (wanted) void coach.answer(entry.id);
+		if (wanted) coach.begin(entry.id);
 	}, [wanted, entry.id]);
 
 	if (!state?.ready || entry.deleted || refused.has(entry.id)) return null;
-	if (!messages.length && !now) {
+	if (!messages.length && !now && !elsewhere) {
 		if (!words || wanted) return null;
 		return (
 			<section aria-label="Coach">
@@ -71,9 +75,9 @@ export function Coach({ entry }: { entry: Entry }) {
 					<Said key={message.id} from={message.from} text={message.text} />
 				))}
 				{now?.said && !saidKept && <Said from="me" text={now.said} />}
-				{now && !now.failed && (
+				{(elsewhere || (now && !now.failed)) && (
 					<div aria-live="polite" aria-busy="true">
-						{now.text ? (
+						{now?.text ? (
 							<Said from="coach" text={now.text} />
 						) : (
 							<p className="animate-pulse-soft text-quiet">The coach is reading…</p>
@@ -91,8 +95,13 @@ export function Coach({ entry }: { entry: Entry }) {
 					)}
 				</div>
 			)}
-			{state.on && last?.from === "coach" && !now && <Answer entry={entry.id} />}
-			{!now && (
+			{state.on && last?.from === "coach" && !now && !elsewhere && <Answer entry={entry.id} />}
+			{state.on && last?.from === "me" && !now && !elsewhere && (
+				<Button look="other" className="mt-4" onClick={() => void coach.answer(entry.id)}>
+					Ask the coach
+				</Button>
+			)}
+			{!now && !elsewhere && (
 				<button
 					type="button"
 					onClick={() => setAsking("forget")}
@@ -107,7 +116,7 @@ export function Coach({ entry }: { entry: Entry }) {
 					text="The entry stays. The coach forgets what was said here."
 					action="Remove"
 					onAction={async () => {
-						if (!(await coach.forget(entry.id))) say("Couldn't remove it. Is there a network?");
+						if (!(await coach.forget(entry.id))) say("Couldn’t remove it. Is there a network?");
 					}}
 					onClosed={() => setAsking(null)}
 				/>

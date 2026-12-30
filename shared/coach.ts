@@ -44,6 +44,10 @@ export type CoachState = {
 	patterns: Pattern[];
 	/** A review is being written right now. Ask again in a few seconds. */
 	making: boolean;
+	/** Entries whose answer is being written right now, for this window or another. */
+	answering: string[];
+	/** Entries whose conversation was removed: not answered again without being asked. */
+	quiet: string[];
 	/** US dollars this calendar month, and the most it may be. */
 	spent: number;
 	limit: number;

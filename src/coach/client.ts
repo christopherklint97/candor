@@ -17,6 +17,7 @@ type Fetch = (url: string, init?: RequestInit) => Promise<Response>;
 export function createCoachClient(ask: Fetch = (url, init) => fetch(url, init)) {
 	let view: CoachView = { state: null, live: {} };
 	let poll: ReturnType<typeof setTimeout> | undefined;
+	const begun = new Set<string>();
 	const listeners = new Set<() => void>();
 	const show = (next: Partial<CoachView>) => {
 		view = { ...view, ...next };
@@ -26,11 +27,14 @@ export function createCoachClient(ask: Fetch = (url, init) => fetch(url, init)) 
 		const { [entry]: _, ...rest } = view.live;
 		show({ live: live ? { ...rest, [entry]: live } : rest });
 	};
+	/** An answer is written that this window doesn't see: another one asked, or the line broke. */
+	const elsewhere = (state: CoachState) => state.answering.some((entry) => !view.live[entry]);
 	const take = (state: CoachState) => {
 		show({ state });
 		clearTimeout(poll);
-		// The page asks while a review is written, and only while it is looked at.
-		if (state.making && listeners.size) poll = setTimeout(() => void load(), POLL);
+		// The page asks while something is written, and only while it is looked at.
+		if ((state.making || elsewhere(state)) && listeners.size)
+			poll = setTimeout(() => void load(), POLL);
 	};
 
 	async function call(method: string, path: string, body?: unknown): Promise<boolean> {
@@ -73,8 +77,10 @@ export function createCoachClient(ask: Fetch = (url, init) => fetch(url, init)) 
 				const { error } = await response.json().catch(() => ({ error: "" }));
 				if (error === "answered" || error === "busy") {
 					// Another window asked, or the answer came while the phone slept.
+					if (text) return update({ failed: "away" });
+					setLive(entry, null);
 					await load();
-					return setLive(entry, null);
+					return;
 				}
 				return update({ failed: error === "limit" || error === "off" ? error : "away" });
 			}
@@ -91,6 +97,10 @@ export function createCoachClient(ask: Fetch = (url, init) => fetch(url, init)) 
 			// The line broke. The server goes on writing, so look there first.
 		}
 		await load();
+		if (!done && view.state?.answering.includes(entry)) {
+			setLive(entry, null);
+			return take(view.state);
+		}
 		const kept = view.state?.messages.filter((message) => message.entry === entry).at(-1);
 		if (done || kept?.from === "coach") setLive(entry, null);
 		else update({ failed: reached ? "failed" : "away" });
@@ -107,6 +117,13 @@ export function createCoachClient(ask: Fetch = (url, init) => fetch(url, init)) 
 		},
 		load,
 		answer,
+		/** Without being asked, and only once: what fails or is removed isn't begun again and again. */
+		begin(entry: string) {
+			if (begun.has(entry)) return;
+			begun.add(entry);
+			void answer(entry);
+		},
+		hasBegun: (entry: string) => begun.has(entry),
 		forget: (entry: string) => {
 			setLive(entry, null);
 			return call("DELETE", `/entries/${entry}`);

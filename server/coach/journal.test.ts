@@ -51,7 +51,10 @@ test("a conversation is sealed, and goes when its entry is gone for good", async
 	put(1, now);
 	expect((await state()).messages).toEqual([]);
 	expect(rows()).toHaveLength(1);
+	await call("DELETE", "/api/coach/entries/a");
+	expect(store.db.query("select entry from coach_quiet").values()).toEqual([["a"]]);
 	store.removeExpired(now + KEEP_DELETED + 1);
 	expect(rows()).toEqual([]);
+	expect(store.db.query("select entry from coach_quiet").values()).toEqual([]);
 	store.close();
 });

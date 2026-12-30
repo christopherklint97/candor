@@ -11,6 +11,8 @@ const STATE: CoachState = {
 	reviews: [],
 	patterns: [],
 	making: false,
+	answering: [],
+	quiet: [],
 	spent: 0,
 	limit: 5,
 };
@@ -102,6 +104,27 @@ test("one answer at a time", async () => {
 	const { client, sent } = setup([stream([], 1), stream([], 1)]);
 	await Promise.all([client.answer("e"), client.answer("e")]);
 	expect(sent).toHaveLength(1);
+});
+
+test("an answer that is written for another window is waited for, not asked for again", async () => {
+	const busy = () => Response.json({ error: "busy" }, { status: 409 });
+	const { client, sent } = setup([busy(), busy()], () => ({ ...STATE, answering: ["e"] }));
+	client.begin("e");
+	client.begin("e");
+	await Bun.sleep(5);
+	expect(sent).toHaveLength(1);
+	expect(client.get().live.e).toBeUndefined();
+	expect(client.get().state?.answering).toEqual(["e"]);
+	// Words are never lost to it.
+	await client.answer("e", "Four pages");
+	expect(client.get().live.e).toMatchObject({ failed: "away", said: "Four pages" });
+});
+
+test("the line breaks while the server goes on: wait for it", async () => {
+	const half: Piece[] = [{ type: "text", text: "Who" }];
+	const { client } = setup([stream(half, 9, true)], () => ({ ...STATE, answering: ["e"] }));
+	await client.answer("e");
+	expect(client.get().live.e).toBeUndefined();
 });
 
 test("the day is the writer's", () => {

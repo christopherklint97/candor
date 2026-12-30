@@ -75,6 +75,8 @@ export function createCoach({
 			reviews,
 			patterns: patterns.filter(({ verdict }) => verdict !== "wrong"),
 			making: making !== null,
+			answering: [...answering],
+			quiet: store.quiet(),
 			spent: spent(),
 			limit,
 		};

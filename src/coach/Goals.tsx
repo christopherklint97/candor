@@ -16,7 +16,7 @@ function Field() {
 		const { state } = coach.get();
 		if (state && (await coach.save({ on: state.on, auto: state.auto, goals: goals.trim() })))
 			close();
-		else say("Couldn't save. Is there a network?");
+		else say("Couldn’t save. Is there a network?");
 	};
 	return (
 		<>

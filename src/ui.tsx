@@ -353,7 +353,9 @@ export function Group({
 		</section>
 	);
 }
-const row = "flex min-h-[50px] w-full items-center gap-3 px-4 py-2.5 text-left";
+/** The focus line goes inside: the group cuts off what is outside it. */
+const row =
+	"flex min-h-[50px] w-full items-center gap-3 px-4 py-2.5 text-left focus-visible:-outline-offset-3";
 type RowProps = {
 	icon?: IconName;
 	label: string;

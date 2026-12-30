@@ -16,7 +16,7 @@ export function CoachSettings() {
 	const { on, auto, goals, spent, limit } = state;
 	const save = async (next: Partial<CoachState>) => {
 		if (!(await coach.save({ on, auto, goals, ...next })))
-			say("Couldn't save. Is there a network?");
+			say("Couldn’t save. Is there a network?");
 	};
 	return (
 		<>

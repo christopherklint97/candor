@@ -22,9 +22,14 @@ export const COACH_TABLES = `
 		body blob not null
 	) strict;
 	create index coach_messages_entry on coach_messages (entry, at);
+	-- The conversation about it was removed: don't begin another without being asked.
+	create table coach_quiet (entry text primary key) strict;
 	-- An entry that is gone for good takes what was said about it with it.
 	create trigger coach_messages_gone after update of sealed on entries when new.sealed is null
-	begin delete from coach_messages where entry = new.id; end;
+	begin
+		delete from coach_messages where entry = new.id;
+		delete from coach_quiet where entry = new.id;
+	end;
 	create table coach_reviews (
 		id text primary key,
 		kind text not null check (kind in ('week', 'month')),
@@ -85,9 +90,15 @@ export function createCoachStore({ db, seal }: Pick<Journal, "db" | "seal">) {
 				close("coach-message", id, { from, text, help }),
 			);
 		},
-		removeMessages(entry: string) {
+		removeMessages: db.transaction((entry: string) => {
 			db.query("delete from coach_messages where entry = ?").run(entry);
-		},
+			db.query("insert or ignore into coach_quiet (entry) values (?)").run(entry);
+		}),
+		quiet: (): string[] =>
+			db
+				.query<{ entry: string }, []>("select entry from coach_quiet")
+				.all()
+				.map(({ entry }) => entry),
 
 		reviews(): Review[] {
 			type Found = Row & { kind: Review["kind"]; first_day: string; last_day: string; at: number };
