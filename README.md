@@ -30,9 +30,9 @@ that belongs to you.
 ## What is encrypted, and what isn't
 
 - **On the server**, everything you write, say or photograph is encrypted with the key in `.env`
-  (AES-256-GCM) before it is saved. What can still be read: when something changed, how much there
-  is, and random ids. So a backup alone gives nothing away. Somebody with the backup **and** the
-  key can read all of it, and so can whoever controls the server while it runs.
+  (AES-256-GCM) before it is saved. What can still be read: the day and time of each entry, how much
+  there is, and random ids. So a backup alone says when you wrote, but not what. Somebody with the
+  backup **and** the key can read all of it, and so can whoever controls the server while it runs.
 - **On the way** it goes through Tailscale, with HTTPS.
 - **On your phone** the journal is readable, as in most apps. It has to be, to work without a
   network. The phone's own code protects it.
